@@ -44,6 +44,7 @@
     }
   };
   const applyXmas = c => {
+    if (c.event && c.event.retentionDays) $$('[data-xmas-retention]').forEach(el => { el.textContent = c.event.retentionDays; });
     const on = c.phase === 'before' || c.phase === 'open' || c.phase === 'pickup';
     $$('[data-xmas-on]').forEach(el => { el.hidden = !on; });
     $$('[data-xmas-off]').forEach(el => { el.hidden = on; });

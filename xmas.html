@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/css/style.css?v=20261202b">
+<link rel="stylesheet" href="/css/style.css?v=20261202c">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -106,6 +106,7 @@
       <div class="head">
         <h2 id="reserveTitle">예약하기</h2>
         <p>케이크와 픽업 날짜·시간을 고르고 연락처를 남기면 예약이 접수돼요. 매장에서 확인한 뒤 예약을 확정하고, 진행 상황은 아래 예약 조회에서 볼 수 있어요.</p>
+        <p><a class="link" href="#lookup">이미 예약하셨나요? 내 예약 보기</a></p>
       </div>
 
       <p class="x-ribbon" id="xRibbon" hidden></p>
@@ -129,6 +130,7 @@
 
           <fieldset class="x-step">
             <legend><span class="x-num">2</span>픽업 날짜</legend>
+            <p class="x-date-note" id="xDateNote"></p>
             <div class="x-dates" id="xDates" role="radiogroup" aria-label="픽업 날짜"></div>
           </fieldset>
 
@@ -156,6 +158,7 @@
                 <li><b>쓰는 곳</b> 예약 확인과 픽업 안내 연락</li>
                 <li><b>보관 기간</b> 픽업 기간이 끝나고 <span id="xRetention">30</span>일 뒤에 지워요</li>
                 <li>동의하지 않으면 온라인 예약은 어렵지만, 전화로는 예약할 수 있어요.</li>
+                <li><a class="link" href="/privacy" target="_blank" rel="noopener">개인정보처리방침 전체 보기</a></li>
               </ul>
             </details>
           </div>
@@ -172,6 +175,11 @@
       </div>
 
       <div class="x-done" id="xDone" hidden tabindex="-1"></div>
+
+      <div class="x-sticky" id="xSticky" hidden>
+        <div class="x-sticky-txt"><span id="xStickyText">케이크 수량을 골라 주세요</span><b id="xStickyTotal">0원</b></div>
+        <button class="btn btn-berry" type="submit" form="xForm">예약 신청하기</button>
+      </div>
 
       <noscript><p class="notice" style="display:block">온라인 예약은 자바스크립트를 켜야 쓸 수 있어요. 전화 031-8073-8855로도 예약할 수 있어요.</p></noscript>
     </div>
@@ -232,7 +240,7 @@
         <a href="https://place.map.kakao.com/2054523723" target="_blank" rel="noopener">카카오맵</a>
       </nav>
     </div>
-    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다. <a class="ft-admin" href="/admin" rel="nofollow">관리자</a></p>
+    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다. <a class="ft-admin" href="/privacy">개인정보처리방침</a> <a class="ft-admin" href="/admin" rel="nofollow">관리자</a></p>
   </div>
 </footer>
 <nav class="dock" aria-label="빠른 연결">
@@ -241,7 +249,7 @@
   <a href="tel:031-8073-8855">전화</a>
   <a href="https://naver.me/xmxIsUjg" target="_blank" rel="noopener">길찾기</a>
 </nav>
-<script src="/js/main.js?v=20261202b" defer></script>
-<script src="/js/xmas.js?v=20261202b" defer></script>
+<script src="/js/main.js?v=20261202c" defer></script>
+<script src="/js/xmas.js?v=20261202c" defer></script>
 </body>
 </html>

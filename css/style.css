@@ -515,19 +515,22 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .x-stepper button:disabled { border-color: #D9D3D7; color: #C5BEC3; cursor: default; }
 .x-stepper output { width: 36px; text-align: center; font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
 .x-form .small { margin: 10px 0 0; }
-.x-dates { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.x-date-note { margin: -4px 0 12px; color: var(--muted); font-size: 15px; }
+.x-dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
+.x-wd { text-align: center; font-size: 13.5px; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
+.x-wd.is-sun { color: var(--berry); }
+.x-date.is-blank { visibility: hidden; }
 .x-date, .x-time { border: 1.5px solid #DCD5D9; background: #fff; border-radius: 12px; cursor: pointer; font-family: var(--sans); color: var(--ink); }
-.x-date { display: grid; gap: 1px; padding: 11px 6px 10px; text-align: center; min-height: 86px; align-content: center; }
-.x-date b { font-size: 19px; color: var(--navy); font-variant-numeric: tabular-nums; }
-.x-dow { font-size: 13.5px; color: var(--muted); }
-.x-left { font-size: 13px; color: var(--pine); font-weight: 500; }
-.x-date.is-sun .x-dow { color: var(--berry); }
+.x-date { display: grid; gap: 1px; padding: 8px 2px 7px; text-align: center; min-height: 66px; align-content: center; }
+.x-date b { font-size: 18px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.x-left { font-size: 13px; color: var(--pine); font-weight: 500; min-height: 1.3em; line-height: 1.3; }
+.x-date.is-sun b { color: var(--berry); }
 .x-date.is-few .x-left { color: var(--berry); font-weight: 700; }
 .x-date:hover:not(:disabled), .x-time:hover { border-color: var(--navy); }
 .x-date.is-on, .x-time.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
-.x-date.is-on b, .x-date.is-on .x-dow, .x-date.is-on .x-left { color: #fff; }
+.x-date.is-on b, .x-date.is-on .x-left { color: #fff; }
 .x-date:disabled { background: var(--mist); border-color: var(--mist); cursor: default; }
-.x-date:disabled b, .x-date:disabled .x-dow, .x-date:disabled .x-left { color: #A9A2AC; }
+.x-date:disabled b, .x-date:disabled .x-left { color: #A9A2AC; }
 .x-date:disabled b { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .x-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .x-time { min-height: 48px; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -564,6 +567,19 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .x-code { font-family: var(--mono); font-weight: 700; letter-spacing: .08em; color: var(--navy); font-size: 18px; }
 .x-done .btns { margin: 18px 0 4px; }
 
+/* ----- 계좌이체 안내 ----- */
+.x-bank { margin: 14px 0 6px; padding: 18px 20px; background: #EEF5F1; border-left: 4px solid var(--pine); display: grid; gap: 6px; }
+.x-bank b { color: var(--pine); }
+.x-bank p { margin: 0; font-size: 15.5px; }
+.x-bank .x-bank-acct { font-size: 18px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.x-bank .btns { margin-top: 8px; }
+.x-bank .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.x-bank .toast { margin: 0; min-height: 0; }
+.x-bank .toast:empty { display: none; }
+
+/* ----- 화면 아래 고정 예약 버튼 (휴대폰) ----- */
+.x-sticky { display: none; }
+
 /* ----- 예약 조회 ----- */
 .x-lookup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
 .x-lookup-form { margin-top: 24px; }
@@ -580,10 +596,19 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .x-badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 700; background: var(--pink); color: var(--navy); }
 .is-confirmed .x-badge { background: var(--pine); color: #fff; }
 .is-done .x-badge, .is-cancelled .x-badge { background: var(--mist); color: var(--muted); }
+.is-unpaid .x-badge { background: #FFF1C9; color: #5C4500; }
+.is-claimed .x-badge, .is-paid .x-badge { background: #EEF5F1; color: var(--pine); }
 .x-result.is-cancelled h3, .x-result.is-cancelled > p:not(.small) { color: #9A93A0; text-decoration: line-through; }
 
 .x-callout { margin: 0 0 clamp(24px, 3vw, 36px); background: #EEF5F1; }
 .x-callout img { width: 40px; }
+
+/* ----- 글 위주 페이지 (개인정보처리방침) ----- */
+.prose { max-width: 760px; }
+.prose h2 { font-family: var(--sans); font-size: 19px; margin: 34px 0 10px; }
+.prose h2:first-child { margin-top: 0; }
+.prose ul { margin: 0 0 1em; padding-left: 1.2em; display: grid; gap: 4px; }
+.prose p, .prose li { color: var(--ink); }
 
 /* ----- 유의사항 ----- */
 .x-notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(28px, 4vw, 56px); }
@@ -605,7 +630,16 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .x-points { grid-template-columns: minmax(0, 1fr); }
   .x-notes { grid-template-columns: minmax(0, 1fr); }
   .x-summary { position: static; }
+  .x-sticky { display: flex; align-items: center; gap: 12px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(37,49,115,.1); transition: transform .2s; }
+  .x-sticky.is-away { transform: translateY(110%); }
+  .x-sticky-txt { flex: 1; display: grid; gap: 0; }
+  .x-sticky-txt span { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+  .x-sticky-txt span.is-err { color: var(--berry-2); font-weight: 700; }
+  .x-sticky-txt b { font-family: var(--serif); font-size: 20px; color: var(--berry); font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .x-sticky .btn { flex: none; min-height: 50px; padding: 0 20px; }
+  .x-composing .dock { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .x-sticky { transition: none; } }
 @media (max-width: 700px) {
   .xbar { font-size: 13.5px; }
   .xbar-in { padding: 8px 14px; gap: 0 9px; }
@@ -613,10 +647,10 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .x-period { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 340px; }
   .x-period div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; }
   .x-period dd { margin: 0; font-size: 19px; }
-  .x-dates { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .x-date { min-height: 80px; padding: 9px 2px 8px; }
+  .x-dates { gap: 4px; }
+  .x-date { min-height: 62px; border-radius: 10px; padding: 7px 0 6px; }
   .x-date b { font-size: 17px; }
-  .x-left { font-size: 12.5px; }
+  .x-left { font-size: 12px; letter-spacing: -.02em; }
   .x-times { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .x-prod { padding: 14px; }
   .x-notes li { grid-template-columns: minmax(0, 1fr); gap: 4px; }

@@ -25,7 +25,7 @@ h2 { font-size: 18px; color: var(--navy); }
 a { color: var(--navy); }
 :focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; border-radius: 6px; }
 input, select, textarea, button { font: inherit; color: inherit; }
-input:not([type=checkbox]), select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid #D9D2D7; border-radius: 10px; background: #fff; font-size: 16px; }
+input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid #D9D2D7; border-radius: 10px; background: #fff; font-size: 16px; }
 textarea { min-height: 0; resize: vertical; line-height: 1.5; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(242,175,192,.55); }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); flex: none; margin: 0; }
@@ -102,6 +102,10 @@ button.a-tile:hover { border-color: var(--navy); }
 .a-group h2 small { margin-left: auto; font-size: 14px; font-weight: 500; color: var(--muted); }
 .a-tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--mist); color: var(--muted); border: 1px solid var(--line); }
 .a-tag.is-today { background: var(--pink); color: var(--navy); border-color: var(--pink); }
+.a-tag.is-claim { background: #FFF1C9; color: #5C4500; border-color: #F0DC9A; }
+.a-tag.is-paid { background: #EEF5F1; color: var(--pine); border-color: #CFE3D8; }
+.a-radios { display: grid; gap: 8px; }
+input[type=radio] { width: 20px; height: 20px; accent-color: var(--navy); flex: none; margin: 0; }
 .a-rsv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; border-left: 5px solid var(--pink); background: #fff; }
 .a-rsv.is-confirmed { border-left-color: var(--pine); }
 .a-rsv.is-done { border-left-color: #C9C4CC; background: #FBFAF9; }

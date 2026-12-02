@@ -146,6 +146,8 @@
 
   /* ---------- 데이터 ---------- */
   const active = r => r.status !== 'cancelled';
+  const transfer = () => S.cfg && S.cfg.payMode === 'transfer';
+  const needsPayCheck = r => transfer() && active(r) && r.payClaimedAt && !r.paid;
   const load = async quiet => {
     const res = await api('GET', '/api/admin/overview');
     if (!res.ok) {
@@ -174,7 +176,7 @@
     const tile = (label, value, sub, onclick) => h(onclick ? 'button' : 'div', { class: 'a-tile', type: onclick ? 'button' : null, onclick }, h('span', null, label), h('b', null, value), h('small', null, sub));
     const tiles = h('div', { class: 'a-tiles' },
       tile('받은 예약', `${rows.length}건`, `케이크 ${sum(rows, r => r.qty)}개`),
-      tile('확인할 예약', `${rows.filter(r => r.status === 'new').length}건`, '눌러서 모아 보기', () => { Object.assign(S, { tab: 'list', status: 'new', date: 'all', q: '' }); viewDash(); }),
+      tile('확인할 예약', `${rows.filter(r => r.status === 'new').length}건`, transfer() ? `입금 알림 ${rows.filter(needsPayCheck).length}건` : '눌러서 모아 보기', () => { Object.assign(S, { tab: 'list', status: 'new', date: 'all', q: '' }); viewDash(); }),
       tile('오늘 픽업', `${todayRows.length}건`, `케이크 ${sum(todayRows, r => r.qty)}개`, () => { Object.assign(S, { tab: 'list', status: 'active', date: S.today, q: '' }); viewDash(); }),
       tile('예약 금액', won(sum(rows, r => r.amount)), `결제 완료 ${rows.filter(r => r.paid).length}건`));
 
@@ -199,7 +201,8 @@
     const q = S.q.trim().toLowerCase().replace(/[\s-]/g, '');
     return S.rows.filter(r => {
       if (S.date !== 'all' && r.date !== S.date) return false;
-      if (S.status === 'active' ? !(r.status === 'new' || r.status === 'confirmed') : S.status !== 'all' && r.status !== S.status) return false;
+      if (S.status === 'claim') { if (!needsPayCheck(r)) return false; }
+      else if (S.status === 'active' ? !(r.status === 'new' || r.status === 'confirmed') : S.status !== 'all' && r.status !== S.status) return false;
       if (q && !(r.name.replace(/\s/g, '').toLowerCase().includes(q) || r.phone.includes(q) || r.code.toLowerCase().includes(q))) return false;
       return true;
     });
@@ -227,14 +230,22 @@
           h('span', { class: 'a-name' }, r.name),
           r.phone && h('a', { class: 'a-phone', href: `tel:${r.phone}` }, prettyPhone(r.phone)),
           h('span', { class: 'a-code' }, r.code),
-          r.source === 'manual' && h('span', { class: 'a-tag' }, '직접 입력')),
+          r.source === 'manual' && h('span', { class: 'a-tag' }, '직접 입력'),
+          transfer() && active(r) && r.status !== 'done' && (r.paid ? h('span', { class: 'a-tag is-paid' }, '입금 확인')
+            : r.payClaimedAt ? h('span', { class: 'a-tag is-claim' }, `입금했다고 알림 · ${stamp(r.payClaimedAt)}`)
+            : h('span', { class: 'a-tag is-wait' }, '입금 대기'))),
         h('p', { class: 'a-items' }, itemsText(r), h('b', null, won(r.amount))),
         r.memo && h('p', { class: 'a-memo' }, h('span', null, '요청'), r.memo),
         r.adminNote && h('p', { class: 'a-memo is-note' }, h('span', null, '메모'), r.adminNote),
         h('p', { class: 'a-meta' }, `${stamp(r.createdAt)} 접수`)),
       h('div', { class: 'a-rsv-act' },
         statusSel,
-        h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: r.paid, onchange: ev => patch({ paid: ev.target.checked }, ev.target.checked ? '결제 완료로 표시했어요.' : '결제 표시를 지웠어요.') }), '결제 완료'),
+        h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: r.paid, onchange: ev => {
+          const on = ev.target.checked;
+          /* 계좌이체로 받을 때는 입금을 확인하면 예약도 함께 확정합니다 */
+          if (on && transfer() && r.status === 'new') return patch({ paid: true, status: 'confirmed' }, '입금을 확인하고 예약을 확정했어요.');
+          patch({ paid: on }, on ? '결제 완료로 표시했어요.' : '결제 표시를 지웠어요.');
+        } }), transfer() ? '입금 확인' : '결제 완료'),
         r.phone && h('a', { class: 'a-btn ghost small', href: smsLink(r) }, '확정 문자'),
         h('button', { class: 'a-btn ghost small', type: 'button', onclick: () => openEditor(r) }, '수정')));
   };
@@ -245,7 +256,7 @@
     const dateSel = h('select', { 'aria-label': '픽업 날짜', onchange: ev => { S.date = ev.target.value; viewDash(); } },
       h('option', { value: 'all', selected: S.date === 'all' }, '모든 날짜'),
       pickupDates.map(d => h('option', { value: d, selected: S.date === d }, `${md(d)}${d === S.today ? ' 오늘' : ''} · ${count(d)}건`)));
-    const chips = [['active', '진행 중'], ['new', '접수'], ['confirmed', '확정'], ['done', '픽업 완료'], ['cancelled', '취소'], ['all', '전체']];
+    const chips = [['active', '진행 중'], ...(transfer() ? [['claim', '입금 확인 필요']] : []), ['new', '접수'], ['confirmed', '확정'], ['done', '픽업 완료'], ['cancelled', '취소'], ['all', '전체']];
     const search = h('input', { type: 'search', placeholder: '이름, 연락처, 예약번호 검색', value: S.q, 'aria-label': '예약 검색', oninput: ev => { S.q = ev.target.value; renderRows(); } });
     const rowsBox = h('div', { class: 'a-rows' });
     const countEl = h('p', { class: 'a-count' });
@@ -279,8 +290,8 @@
   const exportCsv = list => {
     if (!list.length) return toast('저장할 예약이 없어요.');
     const cell = v => `"${String(v === null || v === undefined ? '' : v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
-    const head = ['예약번호', '상태', '픽업 날짜', '픽업 시간', '이름', '연락처', '케이크', '수량', '금액', '결제', '요청사항', '매장 메모', '접수 경로', '접수 시각'];
-    const lines = list.map(r => [r.code, STATUS[r.status], r.date, r.time, r.name, prettyPhone(r.phone), itemsText(r), r.qty, r.amount, r.paid ? '완료' : '', r.memo, r.adminNote, r.source === 'manual' ? '직접 입력' : '온라인', stamp(r.createdAt)].map(cell).join(','));
+    const head = ['예약번호', '상태', '픽업 날짜', '픽업 시간', '이름', '연락처', '케이크', '수량', '금액', '결제', '입금 알림', '요청사항', '매장 메모', '접수 경로', '접수 시각'];
+    const lines = list.map(r => [r.code, STATUS[r.status], r.date, r.time, r.name, prettyPhone(r.phone), itemsText(r), r.qty, r.amount, r.paid ? '완료' : '', r.payClaimedAt ? stamp(r.payClaimedAt) : '', r.memo, r.adminNote, r.source === 'manual' ? '직접 입력' : '온라인', stamp(r.createdAt)].map(cell).join(','));
     const blob = new Blob(['﻿' + [head.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = h('a', { href: URL.createObjectURL(blob), download: `디어마이베이커리_예약_${S.today}.csv` });
     document.body.append(a);
@@ -424,6 +435,7 @@
       err.textContent = '';
       if (c.reserveEnd < c.reserveStart || c.pickupEnd < c.pickupStart) return void (err.textContent = '기간의 끝나는 날이 시작하는 날보다 빨라요. 날짜를 다시 확인해 주세요.');
       if (c.products.some(p => !String(p.name).trim())) return void (err.textContent = '이름이 비어 있는 케이크가 있어요.');
+      if (c.payMode === 'transfer' && !String(c.bankInfo).trim()) return void (err.textContent = '계좌이체로 받으려면 입금 계좌를 적어 주세요.');
       const res = await api('PUT', '/api/admin/settings', { config: c });
       if (!res.ok) return void (err.textContent = res.message || '저장하지 못했어요.');
       Object.assign(S, { cfg: res.config, times: res.times, phase: res.phase });
@@ -468,8 +480,15 @@
           field('손님이 직접 취소할 수 있는 기한 (픽업 며칠 전까지)', inp('cancelDays', { type: 'number', min: 0, max: 14, inputmode: 'numeric' })))),
       group('케이크', prodBox,
         h('button', { class: 'a-btn ghost', type: 'button', onclick: () => { c.products.push({ id: '', name: '', spec: '', desc: '', price: 0, image: '', active: true }); renderProds(); } }, '케이크 추가')),
+      group('결제',
+        h('div', { class: 'a-radios', role: 'radiogroup', 'aria-label': '결제 방식' },
+          h('label', { class: 'a-check is-box' }, h('input', { type: 'radio', name: 'payMode', checked: c.payMode !== 'transfer', onchange: () => { c.payMode = 'onsite'; } }), '픽업할 때 매장에서 결제'),
+          h('label', { class: 'a-check is-box' }, h('input', { type: 'radio', name: 'payMode', checked: c.payMode === 'transfer', onchange: () => { c.payMode = 'transfer'; } }), '계좌이체로 미리 입금 (손님이 입금했다고 알리면 매장에서 확인하고 확정)')),
+        h('div', { class: 'a-grid2' },
+          field('입금 계좌', h('input', { maxlength: 120, value: c.bankInfo, placeholder: '은행 · 계좌번호 · 예금주', autocomplete: 'off', oninput: ev => { c.bankInfo = ev.target.value; } }), '계좌이체를 고르면 예약을 마친 손님에게 보여요.'),
+          field('입금 기한 (예약 뒤 몇 시간)', inp('payHours', { type: 'number', min: 1, max: 168, inputmode: 'numeric' }))),
+        field('매장 결제 안내 문구', h('textarea', { maxlength: 300, rows: 2, oninput: ev => { c.payNote = ev.target.value; } }, c.payNote), '매장 결제일 때 예약 폼과 유의사항에 보여요.')),
       group('안내 문구',
-        field('결제 안내', h('textarea', { maxlength: 300, rows: 3, oninput: ev => { c.payNote = ev.target.value; } }, c.payNote), '예약 폼과 유의사항에 보여요. 계좌이체로 받는다면 여기에 계좌를 적어 주세요.'),
         field('추가 공지 (선택)', h('textarea', { maxlength: 300, rows: 2, oninput: ev => { c.notice = ev.target.value; } }, c.notice), '예약 페이지 맨 아래에 보여요.')),
       group('개인정보',
         field('보관 기간 (픽업이 끝난 뒤 며칠)', inp('retentionDays', { type: 'number', min: 7, max: 365, inputmode: 'numeric' }), '이 기간이 지나면 예약의 이름과 연락처가 자동으로 지워져요. 손님 동의 문구에도 이 날짜가 들어가요.')),

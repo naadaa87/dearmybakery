@@ -41,6 +41,9 @@ const DEFAULT_CONFIG = {
       active: true,
     },
   ],
+  payMode: 'onsite', // 'onsite' 픽업할 때 매장 결제 · 'transfer' 계좌이체로 미리 입금
+  bankInfo: '', // 계좌이체로 받을 때 손님에게 보여 줄 계좌 (관리자 화면에서 직접 입력)
+  payHours: 24, // 예약 뒤 몇 시간 안에 입금해야 하는지
   payNote: '결제는 픽업할 때 매장에서 해 주세요. 카드, 카카오페이, 제로페이, 경기지역화폐를 쓸 수 있어요.',
   notice: '',
 };
@@ -155,6 +158,9 @@ function normalizeConfig(input) {
     })
     .filter((p) => p.name);
   if (!out.products.length) out.products = d.products.map((p) => ({ ...p }));
+  out.bankInfo = str(c.bankInfo, 120);
+  out.payMode = c.payMode === 'transfer' && out.bankInfo ? 'transfer' : 'onsite';
+  out.payHours = int(c.payHours, 1, 168, d.payHours);
   out.payNote = c.payNote === undefined ? d.payNote : str(c.payNote, 300);
   out.notice = str(c.notice, 300);
   return out;
@@ -202,6 +208,7 @@ function ensureSchema(db) {
           memo TEXT NOT NULL DEFAULT '',
           status TEXT NOT NULL DEFAULT 'new',
           paid INTEGER NOT NULL DEFAULT 0,
+          pay_claimed INTEGER NOT NULL DEFAULT 0,
           admin_note TEXT NOT NULL DEFAULT '',
           source TEXT NOT NULL DEFAULT 'web',
           created_at INTEGER NOT NULL,
@@ -259,6 +266,12 @@ const publicView = (row, cfg, today) => ({
   status: row.status,
   createdAt: row.created_at,
   cancellable: canCancel(row, cfg, today),
+  payMode: cfg.payMode,
+  paid: !!row.paid,
+  payClaimed: !!row.pay_claimed,
+  /* 계좌이체로 받는 경우, 아직 입금 확인 전인 예약에만 계좌를 보여 줍니다 */
+  bank: cfg.payMode === 'transfer' && !row.paid && ['new', 'confirmed'].includes(row.status) ? cfg.bankInfo : '',
+  payDue: cfg.payMode === 'transfer' ? row.created_at + cfg.payHours * 3600e3 : 0,
 });
 const adminView = (row) => ({
   id: row.id,
@@ -273,6 +286,7 @@ const adminView = (row) => ({
   memo: row.memo,
   status: row.status,
   paid: !!row.paid,
+  payClaimedAt: row.pay_claimed || 0,
   adminNote: row.admin_note,
   source: row.source,
   createdAt: row.created_at,
@@ -379,6 +393,8 @@ async function publicConfig(db, cfg, { ready, reason, admin }) {
       leadDays: cfg.leadDays,
       cancelDays: cfg.cancelDays,
       retentionDays: cfg.retentionDays,
+      payMode: cfg.payMode,
+      payHours: cfg.payHours,
       payNote: cfg.payNote,
       notice: cfg.notice,
     },
@@ -475,7 +491,7 @@ async function handleApi(request, env, url) {
     return fail('server_error', '예약을 저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.', 500);
   }
 
-  if ((path === '/api/xmas/lookup' || path === '/api/xmas/cancel') && method === 'POST') {
+  if ((path === '/api/xmas/lookup' || path === '/api/xmas/cancel' || path === '/api/xmas/paid') && method === 'POST') {
     const body = await readBody(request);
     if (!body) return fail('bad_request', '입력 내용을 다시 확인해 주세요.');
     if (!(await hit(db, 'lookup:' + ip, 30, 600))) return fail('too_many', '조회를 너무 자주 하셨어요. 잠시 뒤에 다시 시도해 주세요.', 429);
@@ -491,6 +507,16 @@ async function handleApi(request, env, url) {
 
     const row = mine.find((r) => r.code === str(body.code, 12).toUpperCase());
     if (!row) return fail('not_found', '예약을 찾지 못했어요.', 404);
+
+    if (path === '/api/xmas/paid') {
+      /* 손님이 '입금했어요'를 누르면 시각만 적어 두고, 실제 확인은 매장에서 합니다 */
+      if (cfg.payMode !== 'transfer') return fail('bad_request', '지금은 매장에서 결제하는 예약이에요.');
+      if (!['new', 'confirmed'].includes(row.status)) return fail('closed', '진행 중인 예약이 아니에요.', 409);
+      if (!row.paid && !row.pay_claimed) await db.prepare('UPDATE reservations SET pay_claimed = ?, updated_at = ? WHERE id = ?').bind(Date.now(), Date.now(), row.id).run();
+      const updated = await db.prepare('SELECT * FROM reservations WHERE id = ?').bind(row.id).first();
+      return json({ ok: true, reservation: publicView(updated, cfg, today) });
+    }
+
     if (row.status === 'cancelled') return json({ ok: true, reservation: publicView(row, cfg, today) });
     if (!canCancel(row, cfg, today)) return fail('too_late', `지금은 직접 취소할 수 없어요. 전화(${TEL})로 문의해 주세요.`, 409);
     await db.prepare("UPDATE reservations SET status = 'cancelled', admin_note = TRIM(admin_note || ' [손님이 직접 취소]'), updated_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
@@ -539,6 +565,7 @@ async function handleApi(request, env, url) {
         const r = await db.prepare("UPDATE reservations SET name = '삭제됨', phone = '', memo = '' WHERE phone != ''").run();
         purged = r.meta.changes || 0;
       }
+      await db.prepare('DELETE FROM rate WHERE reset_at <= ?').bind(Math.floor(Date.now() / 1000)).run();
       const { results } = await db.prepare('SELECT * FROM reservations ORDER BY pickup_date, pickup_time, id').all();
       return json({ ok: true, today, phase: phaseOf(cfg, today), config: cfg, times: timeSlots(cfg), reservations: (results || []).map(adminView), purged, tel: TEL });
     }
