@@ -7,6 +7,64 @@
   const HOURS = { open: 8, close: 20, closedDays: [0] };
   const DAY = ['일', '월', '화', '수', '목', '금', '토'];
 
+  /* ---------- 크리스마스 사전예약: 상단 띠·메뉴·메인 안내를 기간에 맞춰 바꿉니다 ----------
+     기간을 바꿀 때는 관리자 화면(/admin) 설정에서 바꾸면 됩니다.
+     아래 값은 예약 서버에 연결되지 않을 때 쓰는 기본값입니다. */
+  const XMAS_DEFAULT = { reserveStart: '2026-12-07', reserveEnd: '2026-12-20', pickupStart: '2026-12-18', pickupEnd: '2026-12-27' };
+  const kstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const md = d => {
+    const [y, m, dd] = d.split('-').map(Number);
+    return `${m}.${dd}(${DAY[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
+  };
+  const xmasFallback = () => {
+    const today = kstDate();
+    const e = XMAS_DEFAULT;
+    const phase = today < e.reserveStart ? 'before' : today <= e.reserveEnd ? 'open' : today <= e.pickupEnd ? 'pickup' : 'ended';
+    return { ok: true, ready: false, reason: 'offline', preview: false, today, phase, tel: '031-8073-8855', event: { ...e }, products: [], dates: [], times: [] };
+  };
+  const loadXmas = async fresh => {
+    const KEY = 'dmb-xmas';
+    if (!fresh) {
+      try {
+        const c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (c && Date.now() - c.at < 5 * 60e3) return c.data;
+      } catch (e) { /* 저장소를 못 쓰면 새로 받아요 */ }
+    }
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 6000);
+      const res = await fetch('/api/xmas/config', { signal: ctl.signal, credentials: 'same-origin' });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (!data || !data.ok || !data.event) throw new Error('bad config');
+      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch (e) { /* 무시 */ }
+      return data;
+    } catch (e) {
+      return xmasFallback();
+    }
+  };
+  const applyXmas = c => {
+    const on = c.phase === 'before' || c.phase === 'open' || c.phase === 'pickup';
+    $$('[data-xmas-on]').forEach(el => { el.hidden = !on; });
+    $$('[data-xmas-off]').forEach(el => { el.hidden = on; });
+    document.body.classList.toggle('xmas-on', on);
+    if (!on) return;
+    const e = c.event;
+    const text = {
+      before: [`${md(e.reserveStart)}부터 예약을 받아요`, '미리 보기'],
+      open: [`${md(e.reserveEnd)}까지 예약을 받아요`, '예약하기'],
+      pickup: [`예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`, '예약 조회'],
+    }[c.phase];
+    $$('[data-xmas-bar-text]').forEach(el => { el.textContent = text[0]; });
+    $$('[data-xmas-bar-cta]').forEach(el => { el.textContent = text[1]; });
+    $$('[data-xmas-reserve]').forEach(el => { el.textContent = `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
+    $$('[data-xmas-pickup]').forEach(el => { el.textContent = `${md(e.pickupStart)} – ${md(e.pickupEnd)}`; });
+  };
+  const isXmasPage = !!document.getElementById('xmasPage');
+  const xmasReady = loadXmas(isXmasPage);
+  xmasReady.then(applyXmas);
+  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md };
+
   // 연도
   $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
 

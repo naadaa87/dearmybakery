@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 | 디어 마이 베이커리</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/css/admin.css?v=20261202b">
+</head>
+<body>
+<header class="a-hd">
+  <div class="a-hd-in">
+    <a class="a-brand" href="/admin">
+      <img src="/favicon.svg" alt="" width="34" height="34">
+      <span class="wm">dear my bakery</span>
+      <b>관리자</b>
+    </a>
+    <div class="a-hd-act" id="hdAct" hidden>
+      <a class="a-btn ghost" href="/xmas" target="_blank" rel="noopener">예약 페이지 보기</a>
+      <button class="a-btn ghost" type="button" id="btnRefresh">새로고침</button>
+      <button class="a-btn ghost" type="button" id="btnLogout">로그아웃</button>
+    </div>
+  </div>
+</header>
+<main class="a-main" id="app">
+  <p class="a-loading">불러오는 중이에요…</p>
+  <noscript><p class="a-loading">관리자 화면은 자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
+</main>
+<div class="a-toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/js/admin.js?v=20261202b" defer></script>
+</body>
+</html>

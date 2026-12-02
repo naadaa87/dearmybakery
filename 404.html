@@ -6,7 +6,6 @@
 <title>페이지를 찾을 수 없어요 | 디어 마이 베이커리</title>
 <meta name="description" content="요청하신 페이지가 없어요.">
 <meta name="robots" content="noindex">
-<base href="/">
 <meta name="theme-color" content="#FFFFFF">
 <!-- 네이버 서치어드바이저 소유확인 코드를 받으면 아래 주석을 풀고 content 값을 바꿔 넣으세요 -->
 <!-- <meta name="naver-site-verification" content="여기에_코드"> -->
@@ -20,42 +19,46 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="/css/style.css?v=20261202b">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
+<a class="xbar" href="/xmas" data-xmas-on>
+  <span class="xbar-in"><svg class="holly" viewBox="0 0 40 28" width="26" height="18" aria-hidden="true"><path d="M19 15C13 17 8 16 2 10c3-1 4-3 4-6 4 2 7 1 9-2 2 4 4 8 4 13z" fill="#7FC59E"/><path d="M21 15c6 2 11 1 17-5-3-1-4-3-4-6-4 2-7 1-9-2-2 4-4 8-4 13z" fill="#A9DDBF"/><circle cx="17" cy="19" r="4.2" fill="#E8505B"/><circle cx="23.5" cy="20.5" r="4.2" fill="#F0717F"/><circle cx="20" cy="14.5" r="3.6" fill="#E8505B"/></svg><b>크리스마스 케이크 사전예약</b><span data-xmas-bar-text>12.7(월)부터 예약을 받아요</span><span class="xbar-go" data-xmas-bar-cta>미리 보기</span></span>
+</a>
 <header class="hd" data-hd>
   <div class="hd-in">
-    <a class="brand" href="index.html" aria-label="디어 마이 베이커리 홈">
-      <img src="favicon.svg" alt="" width="40" height="40">
+    <a class="brand" href="/" aria-label="디어 마이 베이커리 홈">
+      <img src="/favicon.svg" alt="" width="40" height="40">
       <span class="wm">dear my bakery</span>
     </a>
     <nav class="nav" id="nav" aria-label="주요 메뉴">
-      <a href="story.html">이야기</a>
-      <a href="menu.html">메뉴</a>
-      <a href="order.html">케이크·답례품</a>
-      <a href="visit.html">오시는 길</a>
+      <a href="/story">이야기</a>
+      <a href="/menu">메뉴</a>
+      <a href="/order">케이크·답례품</a>
+      <a href="/xmas" class="nav-event" data-xmas-on>이벤트</a>
+      <a href="/visit">오시는 길</a>
     </nav>
     <span class="open-pill" data-open>월–토 08:00–20:00</span>
-    <a class="btn btn-pink hd-cta" href="order.html#ask">주문 문의</a>
+    <a class="btn btn-pink hd-cta" href="/order#ask">주문 문의</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-menu>메뉴 열기</button>
   </div>
 </header>
 <main id="main" class="nf">
   <div>
-    <img src="images/bear.svg" alt="" width="160" height="200">
+    <img src="/images/bear.svg" alt="" width="160" height="200">
     <h1>찾는 페이지가 없어요</h1>
     <p class="lede" style="margin:14px auto 0">주소가 바뀌었거나, 오늘 빵처럼 벌써 다 팔렸나 봐요.</p>
     <div class="btns">
-      <a class="btn btn-navy" href="index.html">홈으로</a>
-      <a class="btn btn-line" href="menu.html">메뉴 보기</a>
+      <a class="btn btn-navy" href="/">홈으로</a>
+      <a class="btn btn-line" href="/menu">메뉴 보기</a>
     </div>
   </div>
 </main>
@@ -63,7 +66,7 @@
   <div class="wrap">
     <div class="ft-in">
       <div class="ft-brand">
-        <img src="images/bear.svg" alt="" width="74" height="92">
+        <img src="/images/bear.svg" alt="" width="74" height="92">
         <p class="wm">dear my bakery</p>
         <p>오늘 구운 빵을, 오늘의 당신에게.</p>
       </div>
@@ -73,6 +76,7 @@
         <div><dt>전화</dt><dd><a href="tel:031-8073-8855">031-8073-8855</a></dd></div>
       </dl>
       <nav class="ft-links" aria-label="채널과 지도">
+        <a href="/xmas" data-xmas-on>크리스마스 케이크 예약</a>
         <a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener">인스타그램</a>
         <a href="https://pf.kakao.com/_ZlxjxnG" target="_blank" rel="noopener">카카오톡 채널</a>
         <a href="https://www.threads.com/@dear_my_bakery" target="_blank" rel="noopener">스레드</a>
@@ -80,14 +84,15 @@
         <a href="https://place.map.kakao.com/2054523723" target="_blank" rel="noopener">카카오맵</a>
       </nav>
     </div>
-    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다.</p>
+    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다. <a class="ft-admin" href="/admin" rel="nofollow">관리자</a></p>
   </div>
 </footer>
 <nav class="dock" aria-label="빠른 연결">
-  <a href="https://pf.kakao.com/_ZlxjxnG/chat" target="_blank" rel="noopener">카톡 문의</a>
+  <a class="dock-xmas" href="/xmas#reserve" data-xmas-on>케이크 예약</a>
+  <a class="dock-kakao" href="https://pf.kakao.com/_ZlxjxnG/chat" target="_blank" rel="noopener">카톡 문의</a>
   <a href="tel:031-8073-8855">전화</a>
   <a href="https://naver.me/xmxIsUjg" target="_blank" rel="noopener">길찾기</a>
 </nav>
-<script src="js/main.js" defer></script>
+<script src="/js/main.js?v=20261202b" defer></script>
 </body>
 </html>

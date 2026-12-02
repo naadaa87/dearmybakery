@@ -19,31 +19,35 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="/css/style.css?v=20261202b">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
+<a class="xbar" href="/xmas" data-xmas-on>
+  <span class="xbar-in"><svg class="holly" viewBox="0 0 40 28" width="26" height="18" aria-hidden="true"><path d="M19 15C13 17 8 16 2 10c3-1 4-3 4-6 4 2 7 1 9-2 2 4 4 8 4 13z" fill="#7FC59E"/><path d="M21 15c6 2 11 1 17-5-3-1-4-3-4-6-4 2-7 1-9-2-2 4-4 8-4 13z" fill="#A9DDBF"/><circle cx="17" cy="19" r="4.2" fill="#E8505B"/><circle cx="23.5" cy="20.5" r="4.2" fill="#F0717F"/><circle cx="20" cy="14.5" r="3.6" fill="#E8505B"/></svg><b>크리스마스 케이크 사전예약</b><span data-xmas-bar-text>12.7(월)부터 예약을 받아요</span><span class="xbar-go" data-xmas-bar-cta>미리 보기</span></span>
+</a>
 <header class="hd" data-hd>
   <div class="hd-in">
-    <a class="brand" href="index.html" aria-label="디어 마이 베이커리 홈">
-      <img src="favicon.svg" alt="" width="40" height="40">
+    <a class="brand" href="/" aria-label="디어 마이 베이커리 홈">
+      <img src="/favicon.svg" alt="" width="40" height="40">
       <span class="wm">dear my bakery</span>
     </a>
     <nav class="nav" id="nav" aria-label="주요 메뉴">
-      <a href="story.html">이야기</a>
-      <a href="menu.html">메뉴</a>
-      <a href="order.html" aria-current="page">케이크·답례품</a>
-      <a href="visit.html">오시는 길</a>
+      <a href="/story">이야기</a>
+      <a href="/menu">메뉴</a>
+      <a href="/order" aria-current="page">케이크·답례품</a>
+      <a href="/xmas" class="nav-event" data-xmas-on>이벤트</a>
+      <a href="/visit">오시는 길</a>
     </nav>
     <span class="open-pill" data-open>월–토 08:00–20:00</span>
-    <a class="btn btn-pink hd-cta" href="order.html#ask">주문 문의</a>
+    <a class="btn btn-pink hd-cta" href="/order#ask">주문 문의</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-menu>메뉴 열기</button>
   </div>
 </header>
@@ -51,11 +55,11 @@
   <section class="page-hero">
     <div class="wrap">
       <div>
-        <p class="crumb"><a href="index.html">홈</a> / 케이크·답례품</p>
+        <p class="crumb"><a href="/">홈</a> / 케이크·답례품</p>
         <h1>케이크 예약, 답례품,<br>단체 주문</h1>
         <p class="lede">필요한 날짜와 수량을 알려 주세요. 약속한 시간에 맞춰 그날 만든 빵으로 준비해 둘게요. 빠른 예약은 전화가 가장 확실해요.</p>
       </div>
-      <img class="mascot" src="images/bear.svg" alt="" width="200" height="250">
+      <img class="mascot" src="/images/bear.svg" alt="" width="200" height="250">
     </div>
   </section>
 
@@ -76,9 +80,10 @@
         <h2 id="optTitle">이런 주문을 받아요</h2>
         <p>구성과 가격은 수량과 날짜에 따라 달라질 수 있어 문의 주시면 정확히 안내해 드려요.</p>
       </div>
+      <p class="notice x-callout" data-xmas-on><img src="/favicon.svg" alt=""><span>크리스마스 케이크는 <a class="link" href="/xmas">사전예약 페이지</a>에서 날짜와 시간을 골라 바로 예약할 수 있어요. 사전예약 기간은 <b data-xmas-reserve>12.7(월) – 12.20(일)</b>이에요.</span></p>
       <div class="options">
         <article class="opt">
-          <div class="stamp"><figure class="ph t-blush"><img class="ill" src="images/ill/strawberry-cake.svg" alt=""><img class="photo" src="images/photos/strawberry-cake-sq.jpg" alt="마스카포네 통딸기 케이크" loading="lazy" onerror="this.remove()"></figure></div>
+          <div class="stamp"><figure class="ph t-blush"><img class="ill" src="/images/ill/strawberry-cake.svg" alt=""><img class="photo" src="/images/photos/strawberry-cake-sq.jpg" alt="마스카포네 통딸기 케이크" loading="lazy" onerror="this.remove()"></figure></div>
           <div>
             <h3>마스카포네 통딸기 케이크</h3>
             <p>동물성 생크림과 마스카포네 커스터드로 만든 수제 크림에 통딸기를 가득. 생일이나 연말 모임에 잘 어울려요.</p>
@@ -86,7 +91,7 @@
           </div>
         </article>
         <article class="opt">
-          <div class="stamp"><figure class="ph t-yolk"><img class="ill" src="images/ill/gift-box.svg" alt=""><img class="photo" src="images/photos/gift-box.jpg" alt="에그타르트 6구 박스" loading="lazy" onerror="this.remove()"></figure></div>
+          <div class="stamp"><figure class="ph t-yolk"><img class="ill" src="/images/ill/gift-box.svg" alt=""><img class="photo" src="/images/photos/gift-box.jpg" alt="에그타르트 6구 박스" loading="lazy" onerror="this.remove()"></figure></div>
           <div>
             <h3>에그타르트 박스</h3>
             <p>시그니처 에그타르트를 3구·6구 박스에 담아 드려요. 집들이나 인사 선물로 들고 가기 좋아요.</p>
@@ -94,7 +99,7 @@
           </div>
         </article>
         <article class="opt">
-          <div class="stamp"><figure class="ph t-cream"><img class="ill" src="images/ill/danpat.svg" alt=""><img class="photo" src="images/photos/gift-set.jpg" alt="에그타르트와 구움과자를 담은 선물 상자" loading="lazy" onerror="this.remove()"></figure></div>
+          <div class="stamp"><figure class="ph t-cream"><img class="ill" src="/images/ill/danpat.svg" alt=""><img class="photo" src="/images/photos/gift-set.jpg" alt="에그타르트와 구움과자를 담은 선물 상자" loading="lazy" onerror="this.remove()"></figure></div>
           <div>
             <h3>답례품·단체 주문</h3>
             <p>결혼 답례품, 돌·백일 선물, 회사 행사 간식처럼 수량이 많은 주문이에요. 원하는 개수와 예산을 알려 주시면 맞는 구성을 함께 찾아 드려요.</p>
@@ -102,7 +107,7 @@
           </div>
         </article>
         <article class="opt">
-          <div class="stamp"><figure class="ph t-cream"><img class="ill" src="images/ill/jambon.svg" alt=""><img class="photo" src="images/photos/jambon.jpg" alt="잠봉뵈르 샌드위치" loading="lazy" onerror="this.remove()"></figure></div>
+          <div class="stamp"><figure class="ph t-cream"><img class="ill" src="/images/ill/jambon.svg" alt=""><img class="photo" src="/images/photos/jambon.jpg" alt="잠봉뵈르 샌드위치" loading="lazy" onerror="this.remove()"></figure></div>
           <div>
             <h3>배달과 택배</h3>
             <p>배달의민족과 쿠팡이츠에서 배달 주문을 받아요. 택배 발송은 품목에 따라 달라서 카카오톡 채널로 먼저 문의해 주세요.</p>
@@ -179,7 +184,7 @@
   <div class="wrap">
     <div class="ft-in">
       <div class="ft-brand">
-        <img src="images/bear.svg" alt="" width="74" height="92">
+        <img src="/images/bear.svg" alt="" width="74" height="92">
         <p class="wm">dear my bakery</p>
         <p>오늘 구운 빵을, 오늘의 당신에게.</p>
       </div>
@@ -189,6 +194,7 @@
         <div><dt>전화</dt><dd><a href="tel:031-8073-8855">031-8073-8855</a></dd></div>
       </dl>
       <nav class="ft-links" aria-label="채널과 지도">
+        <a href="/xmas" data-xmas-on>크리스마스 케이크 예약</a>
         <a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener">인스타그램</a>
         <a href="https://pf.kakao.com/_ZlxjxnG" target="_blank" rel="noopener">카카오톡 채널</a>
         <a href="https://www.threads.com/@dear_my_bakery" target="_blank" rel="noopener">스레드</a>
@@ -196,14 +202,15 @@
         <a href="https://place.map.kakao.com/2054523723" target="_blank" rel="noopener">카카오맵</a>
       </nav>
     </div>
-    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다.</p>
+    <p class="ft-copy">© <span data-year>2026</span> 디어 마이 베이커리. 이 사이트의 사진과 그림은 디어 마이 베이커리의 것입니다. <a class="ft-admin" href="/admin" rel="nofollow">관리자</a></p>
   </div>
 </footer>
 <nav class="dock" aria-label="빠른 연결">
-  <a href="https://pf.kakao.com/_ZlxjxnG/chat" target="_blank" rel="noopener">카톡 문의</a>
+  <a class="dock-xmas" href="/xmas#reserve" data-xmas-on>케이크 예약</a>
+  <a class="dock-kakao" href="https://pf.kakao.com/_ZlxjxnG/chat" target="_blank" rel="noopener">카톡 문의</a>
   <a href="tel:031-8073-8855">전화</a>
   <a href="https://naver.me/xmxIsUjg" target="_blank" rel="noopener">길찾기</a>
 </nav>
-<script src="js/main.js" defer></script>
+<script src="/js/main.js?v=20261202b" defer></script>
 </body>
 </html>
