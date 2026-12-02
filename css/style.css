@@ -208,6 +208,11 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .insta .handle:hover { color: var(--rose); }
 .insta p { margin: 8px 0 0; color: var(--muted); }
 
+.gallery { list-style: none; margin: clamp(28px, 4vw, 44px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.gallery a { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--mist); }
+.gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.gallery a:hover img { transform: scale(1.05); }
+
 /* ---------- footer ---------- */
 .ft { background: var(--mist); padding: 56px 0 120px; }
 .ft-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: 36px; align-items: start; }
@@ -400,6 +405,7 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .form { grid-template-columns: minmax(0, 1fr); }
   .opt { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); gap: 16px; }
   .daily, .facility { grid-template-columns: minmax(0, 1fr); }
+  .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .ft-in { grid-template-columns: minmax(0, 1fr); }
   .ft-links { grid-template-columns: repeat(2, minmax(0, auto)); }
   .mrow h3 { font-size: 17px; }
