@@ -41,8 +41,8 @@ const DEFAULT_CONFIG = {
       active: true,
     },
   ],
-  payMode: 'onsite', // 'onsite' 픽업할 때 매장 결제 · 'transfer' 계좌이체로 미리 입금
-  bankInfo: '', // 계좌이체로 받을 때 손님에게 보여 줄 계좌 (관리자 화면에서 직접 입력)
+  payMode: 'transfer', // 'transfer' 계좌이체로 미리 입금 · 'onsite' 픽업할 때 매장 결제
+  bankInfo: '신한은행 110-527-802731 이승준(디어마이베이커리)', // 손님에게 보여 줄 입금 계좌 (관리자 화면 설정에서 바꿀 수 있어요)
   payHours: 24, // 예약 뒤 몇 시간 안에 입금해야 하는지
   payNote: '결제는 픽업할 때 매장에서 해 주세요. 카드, 카카오페이, 제로페이, 경기지역화폐를 쓸 수 있어요.',
   notice: '',
@@ -158,8 +158,9 @@ function normalizeConfig(input) {
     })
     .filter((p) => p.name);
   if (!out.products.length) out.products = d.products.map((p) => ({ ...p }));
-  out.bankInfo = str(c.bankInfo, 120);
-  out.payMode = c.payMode === 'transfer' && out.bankInfo ? 'transfer' : 'onsite';
+  out.bankInfo = c.bankInfo === undefined ? d.bankInfo : str(c.bankInfo, 120);
+  const mode = c.payMode === undefined ? d.payMode : c.payMode;
+  out.payMode = mode === 'transfer' && out.bankInfo ? 'transfer' : 'onsite';
   out.payHours = int(c.payHours, 1, 168, d.payHours);
   out.payNote = c.payNote === undefined ? d.payNote : str(c.payNote, 300);
   out.notice = str(c.notice, 300);
@@ -253,7 +254,8 @@ async function reservedByDate(db) {
 const parseItems = (s) => {
   try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch { return []; }
 };
-const canCancel = (row, cfg, today) => ['new', 'confirmed'].includes(row.status) && today <= addDays(row.pickup_date, -cfg.cancelDays);
+/* 입금했거나 입금했다고 알린 예약은 환불이 필요해서, 손님이 직접 취소하지 않고 매장에 연락하도록 해요 */
+const canCancel = (row, cfg, today) => ['new', 'confirmed'].includes(row.status) && !row.paid && !row.pay_claimed && today <= addDays(row.pickup_date, -cfg.cancelDays);
 const publicView = (row, cfg, today) => ({
   code: row.code,
   name: row.name,
@@ -396,6 +398,7 @@ async function publicConfig(db, cfg, { ready, reason, admin }) {
       payMode: cfg.payMode,
       payHours: cfg.payHours,
       payNote: cfg.payNote,
+      bank: cfg.payMode === 'transfer' ? cfg.bankInfo : '',
       notice: cfg.notice,
     },
     products: cfg.products.filter((p) => p.active).map(({ id, name, spec, desc, price, image }) => ({ id, name, spec, desc, price, image })),

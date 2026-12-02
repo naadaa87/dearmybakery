@@ -10,7 +10,7 @@
   /* ---------- 크리스마스 사전예약: 상단 띠·메뉴·메인 안내를 기간에 맞춰 바꿉니다 ----------
      기간을 바꿀 때는 관리자 화면(/admin) 설정에서 바꾸면 됩니다.
      아래 값은 예약 서버에 연결되지 않을 때 쓰는 기본값입니다. */
-  const XMAS_DEFAULT = { reserveStart: '2026-12-07', reserveEnd: '2026-12-20', pickupStart: '2026-12-18', pickupEnd: '2026-12-27' };
+  const XMAS_DEFAULT = { reserveStart: '2026-12-07', reserveEnd: '2026-12-20', pickupStart: '2026-12-18', pickupEnd: '2026-12-27', payMode: 'transfer', payHours: 24, bank: '신한은행 110-527-802731 이승준(디어마이베이커리)' };
   const kstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const md = d => {
     const [y, m, dd] = d.split('-').map(Number);
@@ -60,6 +60,7 @@
     $$('[data-xmas-bar-cta]').forEach(el => { el.textContent = text[1]; });
     $$('[data-xmas-reserve]').forEach(el => { el.textContent = `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
     $$('[data-xmas-pickup]').forEach(el => { el.textContent = `${md(e.pickupStart)} – ${md(e.pickupEnd)}`; });
+    $$('[data-xmas-pay]').forEach(el => { el.textContent = e.payMode === 'transfer' ? `예약 후 ${e.payHours || 24}시간 안에 계좌이체` : '픽업할 때 매장에서 결제'; });
   };
   /* 메인 화면 맨 위 안내 문구: 예약 시작까지 며칠, 마감까지 며칠 */
   const daysBetween = (a, b) => Math.round((Date.UTC(...b.split('-').map((n, i) => i === 1 ? n - 1 : +n)) - Date.UTC(...a.split('-').map((n, i) => i === 1 ? n - 1 : +n))) / 864e5);

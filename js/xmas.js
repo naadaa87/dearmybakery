@@ -94,9 +94,37 @@
   const payGuide = () => {
     const e = cfg.event;
     return e.payMode === 'transfer'
-      ? `예약하면 입금 계좌를 바로 알려 드려요. ${e.payHours}시간 안에 입금하고 ‘입금했어요’를 눌러 주세요. 매장에서 입금을 확인하면 예약이 확정돼요.`
+      ? `예약 후 ${e.payHours}시간 안에 아래 계좌로 입금하고 ‘입금했어요’를 눌러 주세요. 매장에서 입금을 확인하면 예약이 확정돼요.`
       : e.payNote || '';
   };
+
+  /* 입금 계좌: '신한은행 110-… 이승준(…)'을 은행·계좌번호·예금주로 나눠 보여 주고, 복사는 계좌번호만 */
+  const splitAcct = text => {
+    const m = String(text || '').match(/\d[\d\s-]{6,}\d/);
+    if (!m) return { bank: '', number: '', owner: '', all: String(text || '').trim() };
+    return { bank: text.slice(0, m.index).trim(), number: m[0].trim(), owner: text.slice(m.index + m[0].length).trim(), all: text.trim() };
+  };
+  const renderAcct = () => {
+    const e = cfg.event;
+    const on = e.payMode === 'transfer' && !!e.bank;
+    $$('[data-x-acct]').forEach(box => {
+      box.hidden = !on;
+      if (!on) return;
+      const a = splitAcct(e.bank);
+      $('[data-x-acct-bank]', box).textContent = a.number ? a.bank : '';
+      $('[data-x-acct-main]', box).textContent = a.number || a.all;
+      const owner = $('[data-x-acct-owner]', box);
+      owner.textContent = a.owner ? `예금주 ${a.owner}` : '';
+      owner.hidden = !a.owner;
+      box.dataset.copy = a.number || a.all;
+    });
+  };
+  $$('[data-x-acct-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const box = btn.closest('[data-x-acct]');
+    const msg = $('[data-x-acct-msg]', box);
+    const ok = await copyText(box.dataset.copy || $('[data-x-acct-main]', box).textContent.replace(/^[^\d]*/, ''));
+    msg.textContent = ok ? '계좌번호를 복사했어요.' : '복사가 안 되면 직접 적어 주세요.';
+  }));
 
   /* ---------- 위쪽 안내 ---------- */
   const renderHero = () => {
@@ -118,6 +146,7 @@
     if (ret && e.retentionDays) ret.textContent = e.retentionDays;
     const guide = payGuide();
     if (guide) { els.payNote.textContent = guide; $('#xPayNote2').textContent = guide; }
+    renderAcct();
     const notice = $('#xNotice');
     if (e.notice) { notice.textContent = e.notice; notice.hidden = false; }
     if (e.title) document.title = `${e.title} | 디어 마이 베이커리`;
@@ -264,15 +293,17 @@
   /* 계좌이체로 받을 때: 계좌 안내와 '입금했어요' 버튼 */
   const bankBox = (r, who, onUpdate) => {
     if (!r.bank || r.paid) return null;
+    const acct = splitAcct(r.bank);
     const msg = h('p', { class: 'toast', role: 'status' });
     const due = new Date(r.payDue + 9 * 3600e3);
     const dueText = `${due.getUTCMonth() + 1}월 ${due.getUTCDate()}일 ${String(due.getUTCHours()).padStart(2, '0')}:${String(due.getUTCMinutes()).padStart(2, '0')}`;
     return h('div', { class: 'x-bank' },
       h('b', null, r.payClaimed ? '입금 확인을 기다리고 있어요' : '입금 안내'),
-      h('p', { class: 'x-bank-acct' }, r.bank),
+      h('p', { class: 'x-bank-acct' }, acct.number ? `${acct.bank} ${acct.number}`.trim() : acct.all),
+      acct.owner && h('p', null, `예금주 ${acct.owner}`),
       h('p', null, `입금하실 금액 ${won(r.amount)}`, !r.payClaimed && ` · ${dueText}까지`),
       h('div', { class: 'btns' },
-        h('button', { class: 'btn btn-line', type: 'button', onclick: async () => { msg.textContent = (await copyText(r.bank)) ? '계좌를 복사했어요.' : '복사가 안 되면 직접 적어 주세요.'; } }, '계좌 복사하기'),
+        h('button', { class: 'btn btn-line', type: 'button', onclick: async () => { msg.textContent = (await copyText(acct.number || acct.all)) ? '계좌번호를 복사했어요.' : '복사가 안 되면 직접 적어 주세요.'; } }, '계좌번호 복사하기'),
         !r.payClaimed && h('button', { class: 'btn btn-pine', type: 'button', onclick: async ev => {
           ev.target.disabled = true;
           const res = await post('/api/xmas/paid', { ...who, code: r.code });
@@ -427,7 +458,9 @@
       fill(actions,
         r.cancellable
           ? h('button', { class: 'btn btn-line', type: 'button', onclick: askCancel }, '예약 취소하기')
-          : (r.status === 'new' || r.status === 'confirmed') && h('span', { class: 'small' }, `직접 취소할 수 있는 기간이 지났어요. 바꾸거나 취소하려면 전화(${cfg.tel})로 문의해 주세요.`));
+          : (r.status === 'new' || r.status === 'confirmed') && h('span', { class: 'small' }, (r.paid || r.payClaimed)
+            ? `입금하신 예약은 환불 안내를 위해 전화(${cfg.tel})로 취소해 주세요.`
+            : `직접 취소할 수 있는 기간이 지났어요. 바꾸거나 취소하려면 전화(${cfg.tel})로 문의해 주세요.`));
     };
     const doCancel = async () => {
       actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
