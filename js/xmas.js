@@ -76,6 +76,62 @@
   const query = new URLSearchParams(location.search);
   const wantPreview = query.has('preview');
   const wantDate = query.get('date') || '';   // 메인 화면에서 날짜를 누르고 온 경우
+
+  /* 영어·중국어·일본어 안내 페이지에서 넘어온 손님에게는 단계마다 그 언어로 짧은 풀이를 붙여요 (?lang=en|zh|ja) */
+  const HINTS = {
+    en: {
+      note: 'This booking form is in Korean. We’ve added English hints under each step.', back: 'Back to the English guide',
+      date: 'Pickup date', time: 'Pickup time', qty: 'Number of cakes', who: 'Your details',
+      name: 'Name', phone: 'Korean mobile number (010…)', memo: 'Requests (optional)',
+      agree: 'Tick to agree to the use of your details for this booking (required)', submit: '예약 신청하기 = Submit booking',
+      done: 'Booking received. Transfer the amount shown within 24 hours, then tap 입금했어요 (I’ve paid). We confirm your booking once the payment arrives.',
+      lookup: 'Check or cancel with the name and number you booked with',
+    },
+    zh: {
+      note: '预订页面是韩文的，每个步骤下方都附有中文提示。', back: '返回中文说明',
+      date: '取货日期', time: '取货时间', qty: '蛋糕数量', who: '预订人信息',
+      name: '姓名', phone: '韩国手机号（010…）', memo: '备注（选填）',
+      agree: '勾选即同意为此次预订使用个人信息（必选）', submit: '예약 신청하기 = 提交预订',
+      done: '预订已收到。请在24小时内转账下方显示的金额，然后点“입금했어요”（我已付款）。我们确认到账后预订就正式成立。',
+      lookup: '用预订时填写的姓名和手机号查询或取消',
+    },
+    ja: {
+      note: '予約フォームは韓国語です。各ステップの下に日本語の案内を添えています。', back: '日本語の案内に戻る',
+      date: '受け取り日', time: '受け取り時間', qty: 'ケーキの個数', who: 'ご予約者の情報',
+      name: 'お名前', phone: '韓国の携帯電話番号（010…）', memo: 'ご要望（任意）',
+      agree: 'チェックすると予約のための個人情報利用に同意します（必須）', submit: '예약 신청하기 = 予約する',
+      done: '予約を受け付けました。24時間以内に表示された金額を振り込み、「입금했어요」（振り込みました）をタップしてください。入金を確認したら予約が確定します。',
+      lookup: '予約時のお名前と電話番号で確認・キャンセルできます',
+    },
+  };
+  const HL = HINTS[query.get('lang')] ? query.get('lang') : '';
+  const H = HINTS[HL];
+  const hint = (text, cls = 'x-hint') => { const el = document.createElement('span'); el.className = cls; el.lang = HL; el.textContent = text; return el; };
+  const applyHints = () => {
+    if (!H) return;
+    const note = document.createElement('p');
+    note.className = 'x-langnote';
+    note.lang = HL;
+    const b = document.createElement('b'); b.textContent = H.note;
+    const a = document.createElement('a'); a.href = `/${HL}/xmas#book`; a.textContent = H.back;
+    note.append(b, a);
+    const lead = document.getElementById('xLead');
+    if (lead) lead.after(note);
+    [['#xStepDate', H.date], ['#xStepTime', H.time], ['#xStepQty', H.qty], ['#xStepWho', H.who]].forEach(([sel, text]) => {
+      const t = document.querySelector(sel + ' .x-step-t');
+      if (t) t.append(hint(text));
+    });
+    [['x-name', H.name], ['x-phone', H.phone], ['x-memo', H.memo], ['l-name', H.name], ['l-phone', H.phone]].forEach(([id, text]) => {
+      const label = document.querySelector(`label[for="${id}"]`);
+      if (label) label.append(hint(text));
+    });
+    const agree = document.querySelector('.x-agree .check span');
+    if (agree) agree.append(hint(H.agree));
+    const submitBtn = document.getElementById('xSubmit');
+    if (submitBtn) { const p = document.createElement('p'); p.className = 'x-hint-btn'; p.lang = HL; p.textContent = H.submit; submitBtn.after(p); }
+    const lookTitle = document.getElementById('lookupTitle');
+    if (lookTitle) lookTitle.append(hint(H.lookup));
+  };
   const POSTER_START = '2026-12-07';           // 포스터에 적힌 예약 시작일
   let cfg = null;
   const sel = { qty: {}, date: '', time: '' };
@@ -417,6 +473,7 @@
     ].join('\n');
     const toast = h('p', { class: 'toast', role: 'status' });
     fill(els.done,
+      H && h('p', { class: 'x-langnote', lang: HL }, h('b', null, H.done)),
       h('p', { class: 'x-merry' }, 'Thank you'),
       h('h3', null, '예약이 접수됐어요'),
       h('p', null, r.payMode === 'transfer'
@@ -658,6 +715,7 @@
     renderHero();
     renderCakes();
     renderReserve();
+    applyHints();
     showMine();
   });
 }

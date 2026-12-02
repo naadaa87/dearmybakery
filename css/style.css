@@ -866,3 +866,84 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .x-agree details { margin-left: 0; }
   .x-cakes.is-many .x-cake { grid-template-columns: minmax(0, 110px) minmax(0, 1fr); }
 }
+
+/* ---------- 언어 고르기 (머리말) ---------- */
+:root { --ko: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+.lang { position: relative; flex: none; }
+.lang summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px 0 11px; border-radius: 999px; border: 1.5px solid var(--line); color: var(--navy); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; user-select: none; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary:hover, .lang[open] summary { border-color: var(--navy); }
+.lang-ico { flex: none; }
+.lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; list-style: none; margin: 0; padding: 6px; min-width: 172px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(37,49,115,.14); }
+.lang a { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border-radius: 10px; text-decoration: none; color: var(--ink); font-size: 15.5px; }
+.lang a:hover { background: var(--blush); }
+.lang a[aria-current] { color: var(--navy); font-weight: 700; }
+.lang a[aria-current]::after { content: "✓"; color: var(--pink-2); }
+.ft-lang { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.ft-lang a { color: var(--muted); }
+
+/* ---------- 외국어 페이지 ---------- */
+html[lang="zh-Hans"] { --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --serif: "Noto Serif SC", "Songti SC", "SimSun", serif; }
+html[lang="ja"] { --sans: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+html[lang="zh-Hans"] body, html[lang="ja"] body { word-break: normal; line-break: strict; overflow-wrap: break-word; }
+html:not([lang="ko"]) [lang="ko"] { font-family: var(--ko); }
+html[lang="en"] .nav a, html[lang="en"] .hd-cta { letter-spacing: -0.01em; }
+.ko { display: block; margin-top: 3px; font: 500 13.5px/1.4 var(--ko); color: var(--muted); letter-spacing: 0; }
+.chips li .ko { display: inline; margin: 0 0 0 6px; font-size: 13px; font-weight: 400; }
+.sig-name h3 .ko, .x-cake-txt h3 .ko { font-size: 14px; }
+.map-btns .btn { flex: 1 1 150px; }
+.map-note { margin: 0; }
+.addr-intl { font-size: clamp(20px, 2.2vw, 26px); }
+.taxi { margin: 18px 0 0; padding: 18px 20px; max-width: 470px; background: #fff; border: 2px dashed var(--pink-2); border-radius: 14px; display: grid; gap: 4px; }
+.taxi .taxi-l { font: 700 13.5px/1.4 var(--sans); color: var(--rose); }
+.taxi b { font-size: 22px; color: var(--navy); line-height: 1.4; }
+.taxi span:last-child { font-size: 19px; line-height: 1.55; color: var(--ink); }
+.intl-book { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(28px, 4vw, 56px); align-items: start; }
+.intl-steps { list-style: none; counter-reset: st; margin: 0 0 26px; padding: 0; display: grid; gap: 20px; }
+.intl-steps li { counter-increment: st; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 14px; }
+.intl-steps li::before { content: counter(st); grid-row: 1 / span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pink); color: var(--navy); font-weight: 700; }
+.intl-steps b { font-size: 18px; color: var(--navy); padding-top: 4px; }
+.intl-steps p { margin: 4px 0 0; }
+.intl-pick { margin: 4px 0 0; }
+.intl-pick .x-dates { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.intl-help { margin: 16px 0 0; max-width: 40em; }
+.gloss dl { margin: 0; }
+.gloss dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.gloss dl div:last-child { border-bottom: 0; }
+.gloss dt { font-weight: 700; color: var(--navy); }
+.gloss dd { margin: 0; color: var(--muted); font-size: 15px; }
+.intl .x-hero .crumb { margin-bottom: 10px; }
+
+/* 한국어 예약 화면을 외국어 안내와 함께 볼 때 */
+.x-langnote { display: grid; gap: 4px; margin: 0 0 24px; padding: 14px 18px; background: #EEF1FA; border-left: 4px solid var(--navy); font-size: 15.5px; }
+.x-langnote b { color: var(--navy); }
+.x-langnote a { color: var(--navy); font-weight: 700; }
+.x-hint { display: block; margin-top: 2px; font: 500 14px/1.4 var(--sans); color: var(--rose); letter-spacing: 0; }
+.x-hint-btn { margin: 10px 0 0 !important; text-align: center; font-size: 14px; color: var(--rose); }
+
+@media (max-width: 900px) {
+  .lang { margin-left: auto; }
+  .lang summary { min-height: 40px; padding: 0 11px 0 9px; }
+  .menu-btn { margin-left: 6px; }
+  .intl-book { grid-template-columns: minmax(0, 1fr); }
+  .gloss { position: static; }
+}
+@media (max-width: 700px) {
+  .taxi b { font-size: 20px; }
+  .taxi span:last-child { font-size: 17.5px; }
+  .map-btns .btn { flex: 1 1 calc(50% - 10px); }
+}
+@media (max-width: 480px) {
+  .hd-in { gap: 12px; }
+  .lang summary { width: 42px; padding: 0; justify-content: center; }
+  .lang summary span { display: none; }
+}
+html[lang="en"] .hours tr.today th::after { content: "Today"; }
+html[lang="zh-Hans"] .hours tr.today th::after { content: "今天"; }
+html[lang="ja"] .hours tr.today th::after { content: "今日"; }
+html[lang="en"] .facts b { width: 4.6em; }
+html[lang="en"] .ft-info div { grid-template-columns: minmax(0, 4.6em) minmax(0, 1fr); }
+html[lang="en"] .info div { grid-template-columns: minmax(0, 6em) minmax(0, 1fr); }
+html[lang="ja"] .facts b, html[lang="zh-Hans"] .facts b { width: 3.4em; }
+html[lang="ja"] .ft-info div { grid-template-columns: minmax(0, 4.4em) minmax(0, 1fr); }
+html[lang="zh-Hans"] .ft-info div { grid-template-columns: minmax(0, 4.4em) minmax(0, 1fr); }

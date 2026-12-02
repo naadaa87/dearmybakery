@@ -5,7 +5,112 @@
 
   /* 영업시간 설정: 바뀌면 여기만 고치세요 (0=일요일 … 6=토요일) */
   const HOURS = { open: 8, close: 20, closedDays: [0] };
-  const DAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* ---------- 언어 ----------
+     한국어 페이지는 그대로, /en /zh /ja 페이지는 아래 문구로 바뀝니다. */
+  const LANG = (document.documentElement.lang || 'ko').slice(0, 2);
+  const PRE = ['en', 'zh', 'ja'].includes(LANG) ? '/' + LANG : '';
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const I18N = {
+    ko: {
+      day: ['일', '월', '화', '수', '목', '금', '토'],
+      md: (m, d, w) => `${m}.${d}(${w})`,
+      md2: (m, d, w) => `${m}월 ${d}일(${w})`,
+      bar: { before: s => `${s}부터 예약을 받아요`, open: s => `지금 예약 받아요 · ${s}까지`, pickup: s => `예약은 마감됐어요 · 픽업은 ${s}까지` },
+      barCta: { before: '미리 보기', open: '예약하기', pickup: '예약 조회' },
+      range: { now: s => `지금 – ${s}`, span: (a, b) => `${a} – ${b}` },
+      pay: { transfer: h => `예약 후 ${h}시간 안에 계좌이체`, store: '픽업할 때 매장에서 결제' },
+      status: {
+        before: (s, n) => n > 0 ? `${s}부터 예약을 받아요 · ${n}일 남았어요` : `${s}부터 예약을 받아요`,
+        open: n => n > 0 ? `지금 예약을 받고 있어요 · 마감까지 ${n}일` : '지금 예약을 받고 있어요 · 오늘 마감해요',
+        pickup: s => `사전예약은 마감됐어요 · 픽업은 ${s}까지`,
+      },
+      go: { open: '지금 예약하기', pickup: '내 예약 확인하기', before: '사전예약 안내 보기' },
+      date: { eve: '이브', xmas: '성탄절', left: n => `${n}개 남음`, closed: '휴무', full: '마감', wClosed: '쉬는 날', wOpen: '예약 가능', wFull: '예약 마감' },
+      film: { pause: '일시정지', play: '재생', soundOn: '소리 켜기', soundOff: '소리 끄기' },
+      menu: { open: '메뉴 열기', close: '메뉴 닫기' },
+      hours: {
+        soon: '곧 마감해요 · 저녁 8시까지', open: '지금 영업 중 · 저녁 8시까지', morning: '오늘 아침 8시에 문을 열어요',
+        tomorrow: '내일', dayName: w => I18N.ko.day[w] + '요일',
+        rest: l => `오늘은 쉬는 날이에요 · ${l} 아침 8시에 만나요`, done: l => `오늘 영업은 끝났어요 · ${l} 아침 8시에 만나요`,
+      },
+      copied: '주소를 복사했어요', linkCopied: '주소를 복사했어요', copyFail: '길게 눌러 직접 복사해 주세요', shareFail: '주소를 복사하지 못했어요',
+    },
+    en: {
+      day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      md: (m, d, w) => `${MON[m - 1]} ${d} (${w})`,
+      md2: (m, d, w) => `${w}, ${MON[m - 1]} ${d}`,
+      bar: { before: s => `Booking opens ${s}`, open: s => `Now taking bookings · until ${s}`, pickup: s => `Booking closed · pickup until ${s}` },
+      barCta: { before: 'Details', open: 'Book now', pickup: 'My booking' },
+      range: { now: s => `Now – ${s}`, span: (a, b) => `${a} – ${b}` },
+      pay: { transfer: h => `Bank transfer within ${h} hours of booking`, store: 'Pay in store at pickup' },
+      status: {
+        before: (s, n) => n > 0 ? `Booking opens ${s} · in ${n} day${n > 1 ? 's' : ''}` : `Booking opens ${s}`,
+        open: n => n > 0 ? `Now taking bookings · ${n} day${n > 1 ? 's' : ''} left` : 'Now taking bookings · last day today',
+        pickup: s => `Booking closed · pickup until ${s}`,
+      },
+      go: { open: 'Book a cake', pickup: 'Check my booking', before: 'See the details' },
+      date: { eve: 'Eve', xmas: 'Xmas', left: n => `${n} left`, closed: 'Closed', full: 'Full', wClosed: 'closed', wOpen: 'available', wFull: 'fully booked' },
+      film: { pause: 'Pause', play: 'Play', soundOn: 'Sound on', soundOff: 'Sound off' },
+      menu: { open: 'Open menu', close: 'Close menu' },
+      hours: {
+        soon: 'Closing soon · open until 8 pm', open: 'Open now · until 8 pm', morning: 'Opens today at 8 am',
+        tomorrow: 'tomorrow', dayName: w => 'on ' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w],
+        rest: l => `Closed today · back ${l} at 8 am`, done: l => `Closed for today · back ${l} at 8 am`,
+      },
+      copied: 'Address copied', linkCopied: 'Link copied', copyFail: 'Press and hold to copy', shareFail: 'Could not copy the link',
+    },
+    zh: {
+      day: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+      md: (m, d, w) => `${m}月${d}日(${w})`,
+      md2: (m, d, w) => `${m}月${d}日(${w})`,
+      bar: { before: s => `${s}起接受预订`, open: s => `正在接受预订 · 截至${s}`, pickup: s => `预订已截止 · 取货至${s}` },
+      barCta: { before: '了解详情', open: '立即预订', pickup: '查询预订' },
+      range: { now: s => `即日起 – ${s}`, span: (a, b) => `${a} – ${b}` },
+      pay: { transfer: h => `预订后${h}小时内银行转账`, store: '取货时在店内付款' },
+      status: {
+        before: (s, n) => n > 0 ? `${s}起接受预订 · 还有${n}天` : `${s}起接受预订`,
+        open: n => n > 0 ? `正在接受预订 · 距截止还有${n}天` : '正在接受预订 · 今天截止',
+        pickup: s => `预订已截止 · 取货至${s}`,
+      },
+      go: { open: '预订蛋糕', pickup: '查询我的预订', before: '查看详情' },
+      date: { eve: '平安夜', xmas: '圣诞节', left: n => `剩${n}个`, closed: '休息', full: '已满', wClosed: '店休', wOpen: '可预订', wFull: '已约满' },
+      film: { pause: '暂停', play: '播放', soundOn: '打开声音', soundOff: '关闭声音' },
+      menu: { open: '打开菜单', close: '关闭菜单' },
+      hours: {
+        soon: '即将打烊 · 营业到晚上8点', open: '营业中 · 营业到晚上8点', morning: '今天早上8点开门',
+        tomorrow: '明天', dayName: w => I18N.zh.day[w],
+        rest: l => `今天休息 · ${l}早上8点见`, done: l => `今天已打烊 · ${l}早上8点见`,
+      },
+      copied: '地址已复制', linkCopied: '链接已复制', copyFail: '请长按手动复制', shareFail: '链接复制失败',
+    },
+    ja: {
+      day: ['日', '月', '火', '水', '木', '金', '土'],
+      md: (m, d, w) => `${m}月${d}日(${w})`,
+      md2: (m, d, w) => `${m}月${d}日(${w})`,
+      bar: { before: s => `${s}から予約受付`, open: s => `予約受付中 · ${s}まで`, pickup: s => `予約受付は終了 · 受け取りは${s}まで` },
+      barCta: { before: '詳しく見る', open: '予約する', pickup: '予約の確認' },
+      range: { now: s => `受付中 – ${s}`, span: (a, b) => `${a} – ${b}` },
+      pay: { transfer: h => `予約後${h}時間以内に銀行振込`, store: '受け取り時に店頭でお支払い' },
+      status: {
+        before: (s, n) => n > 0 ? `${s}から予約受付 · あと${n}日` : `${s}から予約受付`,
+        open: n => n > 0 ? `予約受付中 · 締め切りまで${n}日` : '予約受付中 · 本日締め切り',
+        pickup: s => `予約受付は終了 · 受け取りは${s}まで`,
+      },
+      go: { open: 'ケーキを予約する', pickup: '予約を確認する', before: '詳しく見る' },
+      date: { eve: 'イブ', xmas: 'X’mas', left: n => `残り${n}`, closed: '定休', full: '受付終了', wClosed: '定休日', wOpen: '予約できます', wFull: '予約終了' },
+      film: { pause: '一時停止', play: '再生', soundOn: '音を出す', soundOff: '音を消す' },
+      menu: { open: 'メニューを開く', close: 'メニューを閉じる' },
+      hours: {
+        soon: 'まもなく閉店 · 20時まで', open: '営業中 · 20時まで', morning: '本日は8時に開店します',
+        tomorrow: '明日', dayName: w => I18N.ja.day[w] + '曜日',
+        rest: l => `本日は定休日 · ${l}の8時に開店します`, done: l => `本日の営業は終了しました · ${l}の8時に開店します`,
+      },
+      copied: '住所をコピーしました', linkCopied: 'リンクをコピーしました', copyFail: '長押ししてコピーしてください', shareFail: 'リンクをコピーできませんでした',
+    },
+  };
+  const T = I18N[LANG] || I18N.ko;
+  const DAY = T.day;
 
   /* ---------- 크리스마스 사전예약: 상단 띠·메뉴·메인 안내를 기간에 맞춰 바꿉니다 ----------
      기간을 바꿀 때는 관리자 화면(/admin) 설정에서 바꾸면 됩니다.
@@ -14,7 +119,12 @@
   const kstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const md = d => {
     const [y, m, dd] = d.split('-').map(Number);
-    return `${m}.${dd}(${DAY[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
+    return T.md(m, dd, DAY[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]);
+  };
+  /* 외국어 페이지에서 예약 화면(한국어)으로 갈 때는 언어를 붙여 안내 문구가 함께 보이게 해요 */
+  const formUrl = (hash, date) => {
+    const q = [date ? `date=${date}` : '', PRE ? `lang=${LANG}` : ''].filter(Boolean).join('&');
+    return '/xmas' + (q ? '?' + q : '') + hash;
   };
   const xmasFallback = () => {
     const today = kstDate();
@@ -55,25 +165,25 @@
       return;
     }
     const e = c.event;
-    const text = {
-      before: [`${md(e.reserveStart)}부터 예약을 받아요`, '미리 보기', '/xmas'],
-      open: [`지금 예약 받아요 · ${md(e.reserveEnd)}까지`, '예약하기', '/xmas#reserve'],
-      pickup: [`예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`, '예약 조회', '/xmas#lookup'],
-    }[c.phase];
+    const when = { before: md(e.reserveStart), open: md(e.reserveEnd), pickup: md(e.pickupEnd) }[c.phase];
+    const href = PRE
+      ? { before: PRE + '/xmas', open: PRE + '/xmas', pickup: formUrl('#lookup') }[c.phase]
+      : { before: '/xmas', open: '/xmas#reserve', pickup: '/xmas#lookup' }[c.phase];
+    const text = [T.bar[c.phase](when), T.barCta[c.phase], href];
     $$('[data-xmas-bar-text]').forEach(el => { el.textContent = text[0]; });
     $$('[data-xmas-bar-cta]').forEach(el => { el.textContent = text[1]; });
     $$('a.xbar').forEach(el => { el.setAttribute('href', text[2]); });
-    $$('[data-xmas-reserve]').forEach(el => { el.textContent = c.phase === 'open' ? `지금 – ${md(e.reserveEnd)}` : `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
-    $$('[data-xmas-pickup]').forEach(el => { el.textContent = `${md(e.pickupStart)} – ${md(e.pickupEnd)}`; });
-    $$('[data-xmas-pay]').forEach(el => { el.textContent = e.payMode === 'transfer' ? `예약 후 ${e.payHours || 24}시간 안에 계좌이체` : '픽업할 때 매장에서 결제'; });
+    $$('[data-xmas-reserve]').forEach(el => { el.textContent = c.phase === 'open' ? T.range.now(md(e.reserveEnd)) : T.range.span(md(e.reserveStart), md(e.reserveEnd)); });
+    $$('[data-xmas-pickup]').forEach(el => { el.textContent = T.range.span(md(e.pickupStart), md(e.pickupEnd)); });
+    $$('[data-xmas-pay]').forEach(el => { el.textContent = e.payMode === 'transfer' ? T.pay.transfer(e.payHours || 24) : T.pay.store; });
   };
   /* 메인 화면 맨 위 안내 문구: 예약 시작까지 며칠, 마감까지 며칠 */
   const daysBetween = (a, b) => Math.round((Date.UTC(...b.split('-').map((n, i) => i === 1 ? n - 1 : +n)) - Date.UTC(...a.split('-').map((n, i) => i === 1 ? n - 1 : +n))) / 864e5);
   const statusText = c => {
     const e = c.event, t = c.today || kstDate();
-    if (c.phase === 'before') { const n = daysBetween(t, e.reserveStart); return n > 0 ? `${md(e.reserveStart)}부터 예약을 받아요 · ${n}일 남았어요` : `${md(e.reserveStart)}부터 예약을 받아요`; }
-    if (c.phase === 'open') { const n = daysBetween(t, e.reserveEnd); return n > 0 ? `지금 예약을 받고 있어요 · 마감까지 ${n}일` : '지금 예약을 받고 있어요 · 오늘 마감해요'; }
-    if (c.phase === 'pickup') return `사전예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`;
+    if (c.phase === 'before') return T.status.before(md(e.reserveStart), daysBetween(t, e.reserveStart));
+    if (c.phase === 'open') return T.status.open(daysBetween(t, e.reserveEnd));
+    if (c.phase === 'pickup') return T.status.pickup(md(e.pickupEnd));
     return '';
   };
   const applyStatus = c => {
@@ -82,8 +192,10 @@
       el.className = 'x-status is-' + c.phase;
     });
     $$('[data-xmas-go]').forEach(el => {
-      el.textContent = c.phase === 'open' ? '지금 예약하기' : c.phase === 'pickup' ? '내 예약 확인하기' : '사전예약 안내 보기';
-      el.setAttribute('href', c.phase === 'pickup' ? '/xmas#lookup' : c.phase === 'open' ? '/xmas#reserve' : '/xmas');
+      el.textContent = T.go[c.phase] || T.go.before;
+      el.setAttribute('href', PRE
+        ? (c.phase === 'pickup' ? formUrl('#lookup') : PRE + '/xmas#book')
+        : (c.phase === 'pickup' ? '/xmas#lookup' : c.phase === 'open' ? '/xmas#reserve' : '/xmas'));
     });
   };
   /* 픽업 날짜 한 칸에 들어갈 내용. 메인 화면과 예약 페이지가 같은 모양을 씁니다. */
@@ -91,13 +203,15 @@
     const [y, m, dd] = d.date.split('-').map(Number);
     const w = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
     const ok = d.state === 'open' || d.state === 'few';
-    const special = m === 12 && dd === 24 ? '이브' : m === 12 && dd === 25 ? '성탄절' : '';
-    const label = d.state === 'few' ? `${d.left}개 남음` : d.state === 'closed' ? '휴무' : ok ? special : '마감';
-    const word = d.state === 'few' ? `${d.left}개 남음` : d.state === 'closed' ? '쉬는 날' : ok ? '예약 가능' : '예약 마감';
+    const D = T.date;
+    const isXmasDay = m === 12 && dd === 25;
+    const special = m === 12 && dd === 24 ? D.eve : isXmasDay ? D.xmas : '';
+    const label = d.state === 'few' ? D.left(d.left) : d.state === 'closed' ? D.closed : ok ? special : D.full;
+    const word = d.state === 'few' ? D.left(d.left) : d.state === 'closed' ? D.wClosed : ok ? D.wOpen : D.wFull;
     return {
       m, d: dd, w, ok, label,
-      aria: `${m}월 ${dd}일(${DAY[w]}), ${word}`,
-      cls: 'x-date' + (d.state === 'few' ? ' is-few' : '') + (w === 0 || special === '성탄절' ? ' is-red' : '') + (ok ? '' : ' is-off'),
+      aria: `${T.md2(m, dd, DAY[w])}, ${word}`,
+      cls: 'x-date' + (d.state === 'few' ? ' is-few' : '') + (w === 0 || isXmasDay ? ' is-red' : '') + (ok ? '' : ' is-off'),
     };
   };
   const dateCell = (tag, d, info) => {
@@ -123,7 +237,7 @@
       list.replaceChildren(...c.dates.map(d => {
         const info = dateInfo(d);
         const cell = dateCell(info.ok ? 'a' : 'span', d, info);
-        if (info.ok) cell.setAttribute('href', `/xmas?date=${d.date}#reserve`);
+        if (info.ok) cell.setAttribute('href', formUrl('#reserve', d.date));
         else cell.setAttribute('aria-disabled', 'true');
         return cell;
       }));
@@ -134,7 +248,7 @@
   /* 날짜별 남은 수량은 자주 바뀌어서, 메인 화면과 예약 페이지는 늘 새로 받아 옵니다 */
   const xmasReady = loadXmas(isXmasPage || !!$('[data-xmas-pick]'));
   xmasReady.then(c => { applyXmas(c); applyStatus(c); applyPick(c); });
-  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md, dateInfo, dateCell };
+  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md, dateInfo, dateCell, lang: LANG };
 
   /* ---------- 홍보 영상 ----------
      화면에 보이면 소리 없이 바로 재생하고, 화면에서 벗어나면 멈춥니다.
@@ -153,9 +267,9 @@
     const sync = () => {
       const on = !film.paused;
       playBtn.dataset.state = on ? 'playing' : 'paused';
-      playBtn.lastElementChild.textContent = on ? '일시정지' : '재생';
+      playBtn.lastElementChild.textContent = on ? T.film.pause : T.film.play;
       soundBtn.dataset.state = film.muted ? 'muted' : 'sound';
-      soundBtn.lastElementChild.textContent = film.muted ? '소리 켜기' : '소리 끄기';
+      soundBtn.lastElementChild.textContent = film.muted ? T.film.soundOn : T.film.soundOff;
     };
     const shown = () => !box.closest('[hidden]') && document.visibilityState !== 'hidden';
     const start = () => {
@@ -205,7 +319,7 @@
   const setMenu = open => {
     if (!menuBtn) return;
     menuBtn.setAttribute('aria-expanded', String(open));
-    menuBtn.textContent = open ? '메뉴 닫기' : '메뉴 열기';
+    menuBtn.textContent = open ? T.menu.close : T.menu.open;
     document.body.classList.toggle('nav-open', open);
   };
   if (menuBtn && nav) {
@@ -213,6 +327,12 @@
     nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
   }
+
+  // 언어 고르기: 바깥을 누르거나 Esc를 누르면 닫혀요
+  $$('details.lang').forEach(box => {
+    document.addEventListener('click', e => { if (box.open && !box.contains(e.target)) box.open = false; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.open) { box.open = false; $('summary', box).focus(); } });
+  });
 
   // 한국 시간 기준 영업 상태
   const kstNow = () => {
@@ -226,14 +346,14 @@
     const workday = !HOURS.closedDays.includes(d);
     if (workday && h >= HOURS.open && h < HOURS.close) {
       const left = HOURS.close - h;
-      return { open: true, text: left <= 1 ? '곧 마감해요 · 저녁 8시까지' : '지금 영업 중 · 저녁 8시까지' };
+      return { open: true, text: left <= 1 ? T.hours.soon : T.hours.open };
     }
-    if (workday && h < HOURS.open) return { open: false, text: '오늘 아침 8시에 문을 열어요' };
+    if (workday && h < HOURS.open) return { open: false, text: T.hours.morning };
     let nd = (d + 1) % 7;
-    let label = '내일';
-    while (HOURS.closedDays.includes(nd)) { nd = (nd + 1) % 7; label = DAY[nd] + '요일'; }
-    if (!workday) return { open: false, text: `오늘은 쉬는 날이에요 · ${label} 아침 8시에 만나요` };
-    return { open: false, text: `오늘 영업은 끝났어요 · ${label} 아침 8시에 만나요` };
+    let label = T.hours.tomorrow;
+    while (HOURS.closedDays.includes(nd)) { nd = (nd + 1) % 7; label = T.hours.dayName(nd); }
+    if (!workday) return { open: false, text: T.hours.rest(label) };
+    return { open: false, text: T.hours.done(label) };
   };
   const st = status();
   $$('[data-open]').forEach(el => { el.textContent = st.text; el.classList.toggle('is-open', st.open); });
@@ -257,7 +377,7 @@
     const label = btn.textContent;
     btn.addEventListener('click', async () => {
       const ok = await copy(btn.dataset.copy);
-      btn.textContent = ok ? '주소를 복사했어요' : '길게 눌러 직접 복사해 주세요';
+      btn.textContent = ok ? T.copied : T.copyFail;
       setTimeout(() => { btn.textContent = label; }, 2200);
     });
   });
@@ -272,7 +392,7 @@
         try { await navigator.share(data); } catch (e) { /* 손님이 공유 창을 닫은 경우 */ }
         return;
       }
-      btn.textContent = (await copy(data.url)) ? '주소를 복사했어요' : '주소를 복사하지 못했어요';
+      btn.textContent = (await copy(data.url)) ? T.linkCopied : T.shareFail;
       setTimeout(() => { btn.textContent = label; }, 2200);
     });
   });
