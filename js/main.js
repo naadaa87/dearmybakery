@@ -10,7 +10,7 @@
   /* ---------- 크리스마스 사전예약: 상단 띠·메뉴·메인 안내를 기간에 맞춰 바꿉니다 ----------
      기간을 바꿀 때는 관리자 화면(/admin) 설정에서 바꾸면 됩니다.
      아래 값은 예약 서버에 연결되지 않을 때 쓰는 기본값입니다. */
-  const XMAS_DEFAULT = { reserveStart: '2026-12-07', reserveEnd: '2026-12-20', pickupStart: '2026-12-18', pickupEnd: '2026-12-27', payMode: 'transfer', payHours: 24, bank: '신한은행 110-527-802731 이승준(디어마이베이커리)' };
+  const XMAS_DEFAULT = { reserveStart: '2026-12-02', reserveEnd: '2026-12-20', pickupStart: '2026-12-18', pickupEnd: '2026-12-27', payMode: 'transfer', payHours: 24, bank: '신한은행 110-527-802731 이승준(디어마이베이커리)' };
   const kstDate = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const md = d => {
     const [y, m, dd] = d.split('-').map(Number);
@@ -49,16 +49,21 @@
     $$('[data-xmas-on]').forEach(el => { el.hidden = !on; });
     $$('[data-xmas-off]').forEach(el => { el.hidden = on; });
     document.body.classList.toggle('xmas-on', on);
-    if (!on) return;
+    if (!on) {
+      /* 행사가 끝나 안내를 숨길 때는 그 안의 영상도 받지 않게 멈춥니다 */
+      $$('[data-xmas-on] video').forEach(v => { v.removeAttribute('autoplay'); v.pause(); });
+      return;
+    }
     const e = c.event;
     const text = {
-      before: [`${md(e.reserveStart)}부터 예약을 받아요`, '미리 보기'],
-      open: [`${md(e.reserveEnd)}까지 예약을 받아요`, '예약하기'],
-      pickup: [`예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`, '예약 조회'],
+      before: [`${md(e.reserveStart)}부터 예약을 받아요`, '미리 보기', '/xmas'],
+      open: [`지금 예약 받아요 · ${md(e.reserveEnd)}까지`, '예약하기', '/xmas#reserve'],
+      pickup: [`예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`, '예약 조회', '/xmas#lookup'],
     }[c.phase];
     $$('[data-xmas-bar-text]').forEach(el => { el.textContent = text[0]; });
     $$('[data-xmas-bar-cta]').forEach(el => { el.textContent = text[1]; });
-    $$('[data-xmas-reserve]').forEach(el => { el.textContent = `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
+    $$('a.xbar').forEach(el => { el.setAttribute('href', text[2]); });
+    $$('[data-xmas-reserve]').forEach(el => { el.textContent = c.phase === 'open' ? `지금 – ${md(e.reserveEnd)}` : `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
     $$('[data-xmas-pickup]').forEach(el => { el.textContent = `${md(e.pickupStart)} – ${md(e.pickupEnd)}`; });
     $$('[data-xmas-pay]').forEach(el => { el.textContent = e.payMode === 'transfer' ? `예약 후 ${e.payHours || 24}시간 안에 계좌이체` : '픽업할 때 매장에서 결제'; });
   };
@@ -81,19 +86,68 @@
       el.setAttribute('href', c.phase === 'pickup' ? '/xmas#lookup' : c.phase === 'open' ? '/xmas#reserve' : '/xmas');
     });
   };
+  /* 픽업 날짜 한 칸에 들어갈 내용. 메인 화면과 예약 페이지가 같은 모양을 씁니다. */
+  const dateInfo = d => {
+    const [y, m, dd] = d.date.split('-').map(Number);
+    const w = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
+    const ok = d.state === 'open' || d.state === 'few';
+    const special = m === 12 && dd === 24 ? '이브' : m === 12 && dd === 25 ? '성탄절' : '';
+    const label = d.state === 'few' ? `${d.left}개 남음` : d.state === 'closed' ? '휴무' : ok ? special : '마감';
+    const word = d.state === 'few' ? `${d.left}개 남음` : d.state === 'closed' ? '쉬는 날' : ok ? '예약 가능' : '예약 마감';
+    return {
+      m, d: dd, w, ok, label,
+      aria: `${m}월 ${dd}일(${DAY[w]}), ${word}`,
+      cls: 'x-date' + (d.state === 'few' ? ' is-few' : '') + (w === 0 || special === '성탄절' ? ' is-red' : '') + (ok ? '' : ' is-off'),
+    };
+  };
+  const dateCell = (tag, d, info) => {
+    const el = document.createElement(tag);
+    el.className = info.cls;
+    el.setAttribute('aria-label', info.aria);
+    [['span', 'x-wd', DAY[info.w]], ['b', '', info.d], ['span', 'x-left', info.label]].forEach(([t, cls, text]) => {
+      const part = document.createElement(t);
+      if (cls) part.className = cls;
+      part.textContent = text;
+      el.append(part);
+    });
+    return el;
+  };
+  /* 메인 화면: 받을 날짜를 누르면 그 날짜가 골라진 채로 예약 화면이 열립니다 */
+  const applyPick = c => {
+    $$('[data-xmas-pick]').forEach(box => {
+      const list = $('[data-xmas-dates]', box);
+      const usable = (c.dates || []).filter(d => d.state === 'open' || d.state === 'few');
+      const show = !!list && c.ready && c.phase === 'open' && usable.length > 0;
+      box.hidden = !show;
+      if (!show) return;
+      list.replaceChildren(...c.dates.map(d => {
+        const info = dateInfo(d);
+        const cell = dateCell(info.ok ? 'a' : 'span', d, info);
+        if (info.ok) cell.setAttribute('href', `/xmas?date=${d.date}#reserve`);
+        else cell.setAttribute('aria-disabled', 'true');
+        return cell;
+      }));
+      list.style.setProperty('--n', c.dates.length);
+    });
+  };
   const isXmasPage = !!document.getElementById('xmasPage');
-  const xmasReady = loadXmas(isXmasPage);
-  xmasReady.then(c => { applyXmas(c); applyStatus(c); });
-  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md };
+  /* 날짜별 남은 수량은 자주 바뀌어서, 메인 화면과 예약 페이지는 늘 새로 받아 옵니다 */
+  const xmasReady = loadXmas(isXmasPage || !!$('[data-xmas-pick]'));
+  xmasReady.then(c => { applyXmas(c); applyStatus(c); applyPick(c); });
+  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md, dateInfo, dateCell };
 
   /* ---------- 홍보 영상 ----------
-     화면에 보일 때만 소리 없이 재생하고, 벗어나면 멈춥니다.
-     움직임 줄이기나 데이터 절약을 켠 경우에는 직접 재생 버튼을 눌러야 시작해요. */
+     화면에 보이면 소리 없이 바로 재생하고, 화면에서 벗어나면 멈춥니다.
+     절전 모드처럼 자동 재생이 막힌 기기에서는 손님이 화면을 처음 건드릴 때 시작해요.
+     손님이 직접 멈춘 뒤에는 다시 재생을 누를 때까지 그대로 둡니다. */
   $$('[data-film]').forEach(box => {
     const film = $('video', box), playBtn = $('[data-film-play]', box), soundBtn = $('[data-film-sound]', box);
     if (!film || !playBtn || !soundBtn) return;
-    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
-    let held = quiet;
+    let held = false;    // 손님이 직접 멈춤
+    let inView = !('IntersectionObserver' in window);   // 화면에 보이는지 (보이기 시작하면 아래 관찰자가 알려 줘요)
+    film.muted = true;
+    film.defaultMuted = true;
+    film.playsInline = true;
     film.removeAttribute('controls');
     box.classList.add('is-custom');
     const sync = () => {
@@ -103,8 +157,13 @@
       soundBtn.dataset.state = film.muted ? 'muted' : 'sound';
       soundBtn.lastElementChild.textContent = film.muted ? '소리 켜기' : '소리 끄기';
     };
-    const start = () => { const p = film.play(); if (p && p.catch) p.catch(sync); };
-    ['play', 'pause', 'volumechange'].forEach(ev => film.addEventListener(ev, sync));
+    const shown = () => !box.closest('[hidden]') && document.visibilityState !== 'hidden';
+    const start = () => {
+      if (held || !inView || !shown() || !film.paused) return;
+      const p = film.play();
+      if (p && p.catch) p.catch(sync);
+    };
+    ['play', 'playing', 'pause', 'volumechange'].forEach(ev => film.addEventListener(ev, sync));
     playBtn.addEventListener('click', () => {
       if (film.paused) { held = false; start(); } else { held = true; film.pause(); }
     });
@@ -115,10 +174,19 @@
     film.addEventListener('click', () => playBtn.click());
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([e]) => {
-        if (e.isIntersecting && !box.closest('[hidden]')) { if (!held) start(); }
-        else if (!film.paused) film.pause();
-      }, { threshold: 0.35 }).observe(film);
+        inView = e.isIntersecting;
+        if (inView) start(); else if (!film.paused) film.pause();
+      }, { threshold: 0.2 }).observe(film);
     }
+    /* 자동 재생이 막혔을 때: 화면을 건드리는 첫 동작에 맞춰 다시 시도 */
+    const kickEvents = ['pointerup', 'touchend', 'click', 'keydown'];
+    const kick = () => start();
+    kickEvents.forEach(ev => window.addEventListener(ev, kick, { passive: true }));
+    film.addEventListener('playing', () => kickEvents.forEach(ev => window.removeEventListener(ev, kick)), { once: true });
+    film.addEventListener('canplay', start);
+    document.addEventListener('visibilitychange', start);
+    window.addEventListener('pageshow', start);
+    start();
     sync();
   });
 
@@ -190,6 +258,21 @@
     btn.addEventListener('click', async () => {
       const ok = await copy(btn.dataset.copy);
       btn.textContent = ok ? '주소를 복사했어요' : '길게 눌러 직접 복사해 주세요';
+      setTimeout(() => { btn.textContent = label; }, 2200);
+    });
+  });
+
+  // 공유하기: 휴대폰에서는 공유 창(카카오톡 등)을 열고, 안 되는 기기에서는 주소를 복사해요
+  $$('[data-share]').forEach(btn => {
+    const label = btn.textContent;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const data = { title: btn.dataset.shareTitle || document.title, url: btn.dataset.shareUrl || location.href };
+      if (navigator.share) {
+        try { await navigator.share(data); } catch (e) { /* 손님이 공유 창을 닫은 경우 */ }
+        return;
+      }
+      btn.textContent = (await copy(data.url)) ? '주소를 복사했어요' : '주소를 복사하지 못했어요';
       setTimeout(() => { btn.textContent = label; }, 2200);
     });
   });

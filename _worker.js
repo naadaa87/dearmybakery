@@ -12,11 +12,14 @@ const SESSION_DAYS = 7;
 const PBKDF2_ITER = 20000;
 const STATUSES = ['new', 'confirmed', 'done', 'cancelled'];
 
+/* 설정 묶음 번호. 기본값을 바꿔서 예전에 저장된 값을 손봐야 할 때 올립니다 (loadConfig 참고) */
+const CONFIG_REV = 2;
+
 /* 관리자 화면에서 바꾸기 전까지 쓰는 기본값 */
 const DEFAULT_CONFIG = {
   enabled: true,
   title: '크리스마스 케이크 사전예약',
-  reserveStart: '2026-12-07',
+  reserveStart: '2026-12-02', // 포스터의 12월 7일보다 먼저, 홈페이지에서는 바로 예약을 받아요
   reserveEnd: '2026-12-20',
   pickupStart: '2026-12-18',
   pickupEnd: '2026-12-27',
@@ -164,6 +167,7 @@ function normalizeConfig(input) {
   out.payHours = int(c.payHours, 1, 168, d.payHours);
   out.payNote = c.payNote === undefined ? d.payNote : str(c.payNote, 300);
   out.notice = str(c.notice, 300);
+  out.rev = CONFIG_REV;
   return out;
 }
 
@@ -178,7 +182,14 @@ async function putSetting(db, key, value) {
     .bind(key, JSON.stringify(value), Date.now())
     .run();
 }
-const loadConfig = async (db) => normalizeConfig(db ? await getSetting(db, 'xmas_config') : null);
+const loadConfig = async (db) => {
+  const saved = db ? await getSetting(db, 'xmas_config') : null;
+  const cfg = normalizeConfig(saved);
+  /* 2026.12.02 예약을 12월 7일보다 먼저 받기로 했어요. 그 전에 저장된 설정에 예전 시작일(12월 7일)이 남아 있으면 새 시작일로 읽습니다.
+     관리자 화면에서 설정을 다시 저장한 뒤에는 저장한 날짜를 그대로 따릅니다. */
+  if (saved && !(Number(saved.rev) >= 2) && cfg.reserveStart === '2026-12-07') cfg.reserveStart = DEFAULT_CONFIG.reserveStart;
+  return cfg;
+};
 
 const phaseOf = (cfg, today) => {
   if (!cfg.enabled) return 'off';
@@ -497,7 +508,7 @@ async function handleApi(request, env, url) {
   if ((path === '/api/xmas/lookup' || path === '/api/xmas/cancel' || path === '/api/xmas/paid') && method === 'POST') {
     const body = await readBody(request);
     if (!body) return fail('bad_request', '입력 내용을 다시 확인해 주세요.');
-    if (!(await hit(db, 'lookup:' + ip, 30, 600))) return fail('too_many', '조회를 너무 자주 하셨어요. 잠시 뒤에 다시 시도해 주세요.', 429);
+    if (!(await hit(db, 'lookup:' + ip, 60, 600))) return fail('too_many', '조회를 너무 자주 하셨어요. 잠시 뒤에 다시 시도해 주세요.', 429);
     const phone = normPhone(body.phone);
     const key = nameKey(body.name);
     if (!key || !validPhone(phone)) return fail('bad_request', '예약할 때 적은 이름과 연락처를 넣어 주세요.');
