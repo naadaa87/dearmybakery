@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <defs>
+    <path id="a" d="M0 -7 C6 -7 9 0 0 7 C-9 0 -6 -7 0 -7 Z" fill="#F2E3C6" stroke="#D2AE7E" stroke-width="1.5"/>
+  </defs>
+  <ellipse cx="160" cy="200" rx="128" ry="13" fill="#2A1C10" opacity=".08"/>
+  <g stroke="#AE6226" stroke-width="3">
+    <ellipse cx="66" cy="160" rx="32" ry="16" transform="rotate(34 66 160)" fill="#C2702A"/>
+    <ellipse cx="254" cy="160" rx="32" ry="16" transform="rotate(-34 254 160)" fill="#C2702A"/>
+    <ellipse cx="102" cy="134" rx="38" ry="28" transform="rotate(26 102 134)" fill="#D4873A"/>
+    <ellipse cx="218" cy="134" rx="38" ry="28" transform="rotate(-26 218 134)" fill="#D4873A"/>
+    <ellipse cx="160" cy="122" rx="48" ry="40" fill="#E19C4C"/>
+  </g>
+  <g>
+    <use href="#a" transform="translate(140 100) rotate(30)"/><use href="#a" transform="translate(160 92) rotate(-20)"/>
+    <use href="#a" transform="translate(182 102) rotate(60)"/><use href="#a" transform="translate(150 118) rotate(-50)"/>
+    <use href="#a" transform="translate(172 120) rotate(10)"/><use href="#a" transform="translate(130 116) rotate(80)"/>
+    <use href="#a" transform="translate(196 118) rotate(-35)"/><use href="#a" transform="translate(104 124) rotate(40)"/>
+    <use href="#a" transform="translate(92 136) rotate(-10)"/><use href="#a" transform="translate(222 124) rotate(25)"/>
+    <use href="#a" transform="translate(232 138) rotate(-60)"/><use href="#a" transform="translate(116 140) rotate(15)"/>
+    <use href="#a" transform="translate(206 140) rotate(-15)"/><use href="#a" transform="translate(70 154) rotate(55)"/>
+    <use href="#a" transform="translate(250 154) rotate(-45)"/><use href="#a" transform="translate(162 140) rotate(70)"/>
+  </g>
+  <g fill="#FFFFFF" opacity=".9">
+    <circle cx="146" cy="96" r="2"/><circle cx="170" cy="108" r="2.2"/><circle cx="120" cy="128" r="1.8"/><circle cx="210" cy="128" r="2"/>
+    <circle cx="186" cy="132" r="1.6"/><circle cx="98" cy="146" r="1.8"/><circle cx="238" cy="146" r="1.8"/><circle cx="156" cy="128" r="1.5"/>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <defs>
+    <g id="b">
+      <path d="M0 -17 C15 -17 19 1 0 22 C-19 1 -15 -17 0 -17 Z" fill="#D93A4C"/>
+      <path d="M-6 -12 C-2 -6 -2 4 -5 10" stroke="#F0717F" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <g fill="#FFFFFF" opacity=".9"><circle cx="-6" cy="-8" r="1.6"/><circle cx="5" cy="-4" r="1.4"/><circle cx="-1" cy="4" r="1.5"/><circle cx="7" cy="8" r="1.2"/><circle cx="-8" cy="6" r="1.2"/><circle cx="2" cy="-12" r="1.3"/></g>
+      <path d="M-8 -17 L0 -24 L8 -17 L0 -14 Z" fill="#5E9A4E"/>
+    </g>
+  </defs>
+  <ellipse cx="160" cy="212" rx="126" ry="13" fill="#2A1C10" opacity=".08"/>
+  <ellipse cx="160" cy="198" rx="116" ry="20" fill="#F8E3E8"/>
+  <path d="M64 120 L64 186 C64 206 256 206 256 186 L256 120 Z" fill="#FFFFFF"/>
+  <path d="M64 120 L64 186 C64 206 256 206 256 186 L256 120" fill="none" stroke="#F1E6E8" stroke-width="3"/>
+  <g>
+    <ellipse cx="84" cy="168" rx="10" ry="13" fill="#E3485A"/><ellipse cx="84" cy="169" rx="5" ry="8" fill="#F7B9C0"/>
+    <ellipse cx="112" cy="172" rx="10" ry="13" fill="#E3485A"/><ellipse cx="112" cy="173" rx="5" ry="8" fill="#F7B9C0"/>
+    <ellipse cx="140" cy="174" rx="10" ry="13" fill="#E3485A"/><ellipse cx="140" cy="175" rx="5" ry="8" fill="#F7B9C0"/>
+    <ellipse cx="168" cy="174" rx="10" ry="13" fill="#E3485A"/><ellipse cx="168" cy="175" rx="5" ry="8" fill="#F7B9C0"/>
+    <ellipse cx="196" cy="174" rx="10" ry="13" fill="#E3485A"/><ellipse cx="196" cy="175" rx="5" ry="8" fill="#F7B9C0"/>
+    <ellipse cx="224" cy="171" rx="10" ry="13" fill="#E3485A"/><ellipse cx="224" cy="172" rx="5" ry="8" fill="#F7B9C0"/>
+  </g>
+  <ellipse cx="160" cy="120" rx="96" ry="21" fill="#FFFDFB"/>
+  <use href="#b" transform="translate(110 112) rotate(-14)"/>
+  <use href="#b" transform="translate(208 112) rotate(14)"/>
+  <use href="#b" transform="translate(140 104) rotate(-6)"/>
+  <use href="#b" transform="translate(180 104) rotate(8)"/>
+  <use href="#b" transform="translate(124 86) rotate(-10)"/>
+  <use href="#b" transform="translate(196 88) rotate(10)"/>
+  <use href="#b" transform="translate(160 72)"/>
+  <use href="#b" transform="translate(160 118) rotate(2)"/>
+</svg>

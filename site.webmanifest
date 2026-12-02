@@ -1,0 +1,13 @@
+{
+  "name": "디어 마이 베이커리",
+  "short_name": "디마베",
+  "description": "일산 식사동 당일생산 빵집",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#FFFFFF",
+  "theme_color": "#F2AFC0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

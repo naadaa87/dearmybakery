@@ -1,0 +1,16 @@
+이 폴더에 매장 사진을 아래 이름으로 올리면, 홈페이지의 그림 자리에 실제 사진이 자동으로 보입니다.
+(파일 이름은 영어 소문자 그대로, 확장자는 .jpg / 가로 1200px 안팎, 한 장 500KB 이하 권장)
+
+egg-tart.jpg         에그타르트
+danpat.jpg           이화주종 단팥빵
+choco-baguette.jpg   초코바게트
+strawberry-cake.jpg  마스카포네 통딸기 케이크
+gift-box.jpg         에그타르트 3구·6구 박스, 선물 상자
+gift-set.jpg         답례품·단체 주문 구성
+almond-croissant.jpg 아몬드 크라상
+bear-bread.jpg       곰표 식빵
+scone.jpg            스콘
+jambon.jpg           잠봉뵈르 샌드위치
+latte.jpg            DEAR 라떼
+store.jpg            분홍 간판이 보이는 매장 외관
+kitchen.jpg          빵 만드는 모습이나 진열대

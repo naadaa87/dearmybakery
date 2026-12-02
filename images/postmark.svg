@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120">
+  <defs><path id="arc" d="M-40 4 A40 40 0 1 1 40 4"/><path id="arc2" d="M-40 -4 A40 40 0 0 0 40 -4"/></defs>
+  <g fill="none" stroke="#E7849C">
+    <circle r="56" stroke-width="2.6"/>
+    <circle r="47" stroke-width="1.2"/>
+  </g>
+  <g font-family="'Courier Prime','Courier New',monospace" font-weight="700" fill="#E7849C">
+    <text font-size="12" letter-spacing="1.6"><textPath href="#arc" startOffset="50%" text-anchor="middle">DEAR MY BAKERY</textPath></text>
+    <text font-size="10.5" letter-spacing="1.4" dy="9"><textPath href="#arc2" startOffset="50%" text-anchor="middle">SIKSA · ILSAN</textPath></text>
+    <text y="7" text-anchor="middle" font-size="20">TODAY</text>
+  </g>
+</svg>
