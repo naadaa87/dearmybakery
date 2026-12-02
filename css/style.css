@@ -560,10 +560,10 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .x-film-frame::after { bottom: 0; }
 .x-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .x-film.is-custom video { cursor: pointer; }
-.x-film-ctrl { display: none; position: absolute; z-index: 3; right: 18px; bottom: 24px; gap: 8px; }
+.x-film-ctrl { display: none; gap: 8px; justify-content: flex-end; padding-top: 12px; }
 .x-film.is-custom .x-film-ctrl { display: flex; }
-.x-film-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: rgba(255,255,255,.93); color: var(--navy); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
-.x-film-btn:hover { background: #fff; }
+.x-film-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px 0 13px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--navy); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.x-film-btn:hover { border-color: var(--navy); }
 .x-film-btn svg { width: 16px; height: 16px; flex: none; }
 .x-film-btn[data-state="paused"] .i-pause, .x-film-btn[data-state="playing"] .i-play,
 .x-film-btn[data-state="muted"] .i-sound, .x-film-btn[data-state="sound"] .i-mute { display: none; }
@@ -745,8 +745,7 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .x-poster { display: none; }
   .x-film { margin: 0 calc(var(--gut) * -1); }
   .x-film-frame { box-shadow: none; }
-  .x-film.is-custom .x-film-ctrl { position: static; justify-content: flex-end; padding: 12px var(--gut) 0; }
-  .x-film-btn { min-height: 40px; background: #fff; border: 1.5px solid var(--line); box-shadow: none; }
+  .x-film.is-custom .x-film-ctrl { padding: 12px var(--gut) 0; }
   .xbar { font-size: 13.5px; }
   .xbar-in { padding: 8px 14px; gap: 0 9px; }
   .xbar .holly { width: 22px; height: 15px; }
