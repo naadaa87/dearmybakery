@@ -100,15 +100,16 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .brand img { width: 40px; height: 40px; }
 .wm { font-family: var(--mono); font-weight: 700; color: var(--navy); letter-spacing: -0.02em; line-height: 1; }
 .brand .wm { font-size: 22px; }
-.nav { display: flex; gap: 4px; margin-left: 12px; }
-.nav a { padding: 10px 12px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15.5px; color: var(--ink); }
+.nav { display: flex; gap: 4px; margin-left: 12px; flex: none; }
+.nav a { padding: 10px 12px; border-radius: 10px; text-decoration: none; font-weight: 500; font-size: 15.5px; color: var(--ink); white-space: nowrap; }
 .nav a:hover { color: var(--navy); background: var(--blush); }
 .nav a[aria-current="page"] { color: var(--navy); font-weight: 700; box-shadow: inset 0 -3px 0 var(--pink); border-radius: 0; }
-.open-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
-.open-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #C9C4CC; flex: none; }
+/* 영업 상태 문구가 길어져도 메뉴가 줄바꿈되지 않게, 자리가 모자라면 이 문구가 먼저 줄어듭니다 */
+.open-pill { margin-left: auto; flex: 0 1 auto; min-width: 0; padding: 4px 0 4px 5px; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.open-pill::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #C9C4CC; vertical-align: 1px; }
 .open-pill.is-open { color: var(--navy); font-weight: 500; }
 .open-pill.is-open::before { background: var(--pink-2); box-shadow: 0 0 0 4px rgba(231,132,156,.22); }
-.hd-cta { min-height: 42px; padding: 0 18px; font-size: 15px; }
+.hd-cta { min-height: 42px; padding: 0 18px; font-size: 15px; flex: none; white-space: nowrap; }
 .menu-btn { display: none; width: 44px; height: 44px; border: 0; background: transparent; border-radius: 10px; color: transparent; font-size: 0; position: relative; cursor: pointer; }
 .menu-btn::before, .menu-btn::after { content: ""; position: absolute; left: 11px; right: 11px; height: 2.5px; background: var(--navy); border-radius: 2px; transition: transform .2s, top .2s; }
 .menu-btn::before { top: 16px; }
