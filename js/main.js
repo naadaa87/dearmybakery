@@ -453,6 +453,61 @@
 
     const toast = $('#toast');
     const copyBtn = $('#copyMsg');
+
+    /* 문의 보내기: 홈페이지에서 바로 매장으로 보내요 (매장 메일로 알림이 가요) */
+    const sendBtn = $('#sendMsg');
+    const agree = $('#f-agree');
+    if (sendBtn) {
+      const need = [['name', '성함을'], ['tel', '연락처를']];
+      const mark = el => {
+        el.setAttribute('aria-invalid', 'true');
+        el.focus();
+        el.addEventListener('input', () => el.removeAttribute('aria-invalid'), { once: true });
+      };
+      let busy = false;
+      sendBtn.addEventListener('click', async () => {
+        if (busy) return;
+        const v = render();
+        const miss = need.find(([k]) => !v[k]);
+        if (miss) { toast.textContent = `${miss[1]} 적어 주세요.`; return mark(form.elements[miss[0]]); }
+        if (!/^0\d{8,10}$/.test(v.tel.replace(/\D/g, ''))) { toast.textContent = '연락처를 정확히 적어 주세요. 답을 드릴 번호예요.'; return mark(form.elements.tel); }
+        if (!v.items && !v.note) { toast.textContent = '품목과 수량이나 요청사항을 적어 주세요.'; return mark(form.elements.items); }
+        if (agree && !agree.checked) { toast.textContent = '개인정보 수집·이용에 동의해 주세요.'; return agree.focus(); }
+        busy = true;
+        sendBtn.disabled = true;
+        sendBtn.textContent = '보내는 중…';
+        toast.textContent = '';
+        let res = null;
+        try {
+          const r = await fetch('/api/inquiry', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ name: v.name, phone: v.tel, kind: v.kind, date: v.date, time: v.time, items: v.items, note: v.note, agree: true, website: (form.elements.website || {}).value || '' }),
+          });
+          res = await r.json().catch(() => null);
+        } catch (e) { res = null; }
+        busy = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = '문의 보내기';
+        if (!res || !res.ok) {
+          toast.textContent = (res && res.message) || '보내지 못했어요. 인터넷 연결을 확인하거나, 메시지를 복사해 카카오톡으로 보내 주세요.';
+          if (res && res.code === 'phone') mark(form.elements.tel);
+          if (res && res.code === 'name') mark(form.elements.name);
+          return;
+        }
+        /* 보낸 뒤에는 품목·요청사항만 비우고, 성함·연락처는 다음 문의를 위해 남겨 둬요 */
+        ['items', 'note'].forEach(k => { form.elements[k].value = ''; });
+        if (agree) agree.checked = false;
+        render();
+        msg.textContent = `문의를 보냈어요.\n\n매장에서 확인하는 대로 적어 주신 번호(${v.tel})로 연락드릴게요. 영업시간이 끝난 뒤에 보낸 문의는 다음 영업일에 연락드려요.\n\n급한 예약은 전화 031-8073-8855로 주세요.`;
+        msg.classList.add('is-sent');
+        toast.textContent = '문의를 보냈어요.';
+        const restore = () => { msg.classList.remove('is-sent'); render(); };
+        form.addEventListener('input', restore, { once: true });
+      });
+    }
+
     copyBtn.addEventListener('click', async () => {
       const v = render();
       const missing = [['name', '성함'], ['tel', '연락처'], ['date', '픽업 날짜'], ['items', '품목과 수량']]

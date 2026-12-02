@@ -4,6 +4,8 @@
  * /api/* 요청만 이 파일이 처리하고, 나머지 페이지는 정적 파일 그대로 나갑니다(_routes.json).
  * 예약은 Cloudflare D1 데이터베이스에 저장합니다. Pages 프로젝트에 D1을 변수 이름 "DB"로 연결해야 동작합니다.
  * 테이블은 첫 요청 때 자동으로 만들어집니다.
+ *
+ * 예약·취소·입금 알림·홈페이지 문의가 들어오면 매장 메일로 알려 줍니다 (아래 '알림 메일' 참고).
  */
 
 const TEL = '031-8073-8855';
@@ -11,9 +13,12 @@ const SESSION_COOKIE = 'dmb_admin';
 const SESSION_DAYS = 7;
 const PBKDF2_ITER = 20000;
 const STATUSES = ['new', 'confirmed', 'done', 'cancelled'];
+/* 주문 문의 폼의 '문의 종류' (order.html과 같아야 해요) */
+const INQ_KINDS = ['딸기 케이크 예약', '에그타르트 박스', '답례품·단체 주문', '택배 문의', '기타 문의'];
+const INQ_KEEP_DAYS = 90; // 문의는 받은 날부터 90일 보관 (개인정보처리방침과 같아야 해요)
 
 /* 설정 묶음 번호. 기본값을 바꿔서 예전에 저장된 값을 손봐야 할 때 올립니다 (loadConfig 참고) */
-const CONFIG_REV = 2;
+const CONFIG_REV = 3;
 
 /* 관리자 화면에서 바꾸기 전까지 쓰는 기본값 */
 const DEFAULT_CONFIG = {
@@ -36,7 +41,7 @@ const DEFAULT_CONFIG = {
   products: [
     {
       id: 'strawberry-1',
-      name: '생딸기 듬뿍 케이크',
+      name: '통딸기 듬뿍 케이크',
       spec: '1호 · 지름 15cm',
       desc: '100% 동물성 생크림에 마스카포네 커스터드를 섞은 수제 크림, 그 안과 위에 통딸기를 가득 올렸어요.',
       price: 42000,
@@ -188,6 +193,8 @@ const loadConfig = async (db) => {
   /* 2026.12.02 예약을 12월 7일보다 먼저 받기로 했어요. 그 전에 저장된 설정에 예전 시작일(12월 7일)이 남아 있으면 새 시작일로 읽습니다.
      관리자 화면에서 설정을 다시 저장한 뒤에는 저장한 날짜를 그대로 따릅니다. */
   if (saved && !(Number(saved.rev) >= 2) && cfg.reserveStart === '2026-12-07') cfg.reserveStart = DEFAULT_CONFIG.reserveStart;
+  /* 2026.12.02 케이크 이름을 '통딸기 듬뿍 케이크'로 바꿨어요. 그 전에 저장된 설정의 예전 이름도 새 이름으로 읽습니다. */
+  if (saved && !(Number(saved.rev) >= 3)) cfg.products = cfg.products.map((p) => ({ ...p, name: renamed(p.name) }));
   return cfg;
 };
 
@@ -230,6 +237,21 @@ function ensureSchema(db) {
         db.prepare('CREATE INDEX IF NOT EXISTS idx_reservations_phone ON reservations (phone)'),
         db.prepare('CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'),
         db.prepare('CREATE TABLE IF NOT EXISTS rate (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL)'),
+        db.prepare(`CREATE TABLE IF NOT EXISTS inquiries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          kind TEXT NOT NULL,
+          name TEXT NOT NULL,
+          phone TEXT NOT NULL,
+          want_date TEXT NOT NULL DEFAULT '',
+          want_time TEXT NOT NULL DEFAULT '',
+          items TEXT NOT NULL DEFAULT '',
+          note TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'new',
+          admin_note TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )`),
+        db.prepare('CREATE INDEX IF NOT EXISTS idx_inquiries_created ON inquiries (created_at)'),
       ])
       .catch((e) => {
         schemaReady = null;
@@ -262,8 +284,16 @@ async function reservedByDate(db) {
   return map;
 }
 
+/* 예전 케이크 이름 → 새 이름 (이미 들어온 예약에도 새 이름으로 보여 줍니다) */
+const RENAMED = { '생딸기 듬뿍 케이크': '통딸기 듬뿍 케이크' };
+const renamed = (name) => RENAMED[name] || name;
 const parseItems = (s) => {
-  try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch { return []; }
+  try {
+    const v = JSON.parse(s);
+    return Array.isArray(v) ? v.map((i) => (i && RENAMED[i.name] ? { ...i, name: RENAMED[i.name] } : i)) : [];
+  } catch {
+    return [];
+  }
 };
 /* 입금했거나 입금했다고 알린 예약은 환불이 필요해서, 손님이 직접 취소하지 않고 매장에 연락하도록 해요 */
 const canCancel = (row, cfg, today) => ['new', 'confirmed'].includes(row.status) && !row.paid && !row.pay_claimed && today <= addDays(row.pickup_date, -cfg.cancelDays);
@@ -302,6 +332,21 @@ const adminView = (row) => ({
   payClaimedAt: row.pay_claimed || 0,
   adminNote: row.admin_note,
   source: row.source,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+const inquiryView = (row) => ({
+  id: row.id,
+  kind: row.kind,
+  name: row.name,
+  phone: row.phone,
+  date: row.want_date,
+  time: row.want_time,
+  items: row.items,
+  note: row.note,
+  status: row.status,
+  adminNote: row.admin_note,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -353,6 +398,207 @@ async function makeAuth(password) {
 }
 const checkAuth = async (auth, password) => !!auth && safeEq(await pbkdf2(password, auth.salt, auth.iter), auth.hash);
 const validPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 100;
+
+/* ---------- 알림 메일 ----------
+   새 예약, 손님의 '입금했어요', 손님이 직접 한 취소, 홈페이지 문의가 들어오면 매장 메일로 알려 줍니다.
+   메일은 따로 만든 Worker(dearmybakery-mail, 저장소의 mailer 폴더)가 Cloudflare 메일 기능으로 보내요.
+   Pages 프로젝트 설정에 아래 두 가지가 있어야 동작합니다.
+   - 바인딩: 서비스 바인딩 MAILER → Worker dearmybakery-mail
+   - 변수: NOTIFY_EMAILS = 받을 메일 주소 (여러 개는 쉼표로 구분)
+   받는 주소는 Cloudflare Email Routing의 '확인된 주소(Destination addresses)'여야 메일이 갑니다.
+   메일이 안 가도 예약과 문의는 그대로 저장되고, 손님 화면도 기다리지 않아요. */
+const SITE = 'https://dearmybakery.shop';
+const MAIL_LOG_KEY = 'notify_log';
+const notifyTo = (env) =>
+  [...new Set(String((env && env.NOTIFY_EMAILS) || '').split(/[\s,;]+/).map((v) => v.trim().toLowerCase()).filter((v) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v)))].slice(0, 10);
+const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const krDate = (d) => {
+  if (!isDate(d)) return '';
+  const [y, m, dd] = d.split('-').map(Number);
+  return `${m}월 ${dd}일(${DOW[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
+};
+const krTime = (t) => {
+  if (!isTime(t)) return '';
+  const [H, M] = t.split(':').map(Number);
+  return `${H < 12 ? '오전' : '오후'} ${H % 12 || 12}시${M ? ` ${M}분` : ''}`;
+};
+const krStamp = (ms) => {
+  const t = new Date(ms + 9 * 3600e3);
+  const H = t.getUTCHours();
+  const M = t.getUTCMinutes();
+  return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 ${H < 12 ? '오전' : '오후'} ${H % 12 || 12}시 ${String(M).padStart(2, '0')}분`;
+};
+const prettyPhone = (v) => {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return d.startsWith('02') ? `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  if (d.length === 9) return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
+  return d;
+};
+const won = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
+const itemsLine = (items) => items.map((i) => `${i.name}${i.spec ? ` ${i.spec}` : ''} × ${i.qty}`).join(', ');
+
+/* 메일 한 통의 글(text)과 화면(html)을 함께 만듭니다. rows는 [항목, 값, 전화번호면 'tel'] */
+function composeMail({ subject, heading, lead, rows, foot, button }) {
+  const shown = rows.filter((r) => r[1] !== '' && r[1] !== null && r[1] !== undefined);
+  const text = [
+    heading,
+    '',
+    lead || '',
+    '',
+    ...shown.map(([k, v]) => `■ ${k}\n${v}\n`),
+    '',
+    foot || '',
+    button ? `${button.label}: ${button.href}` : '',
+    '',
+    '— 디어 마이 베이커리 홈페이지에서 자동으로 보낸 메일이에요.',
+  ]
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const cell = ([k, v, type]) =>
+    `<tr><th align="left" valign="top" style="padding:11px 12px 11px 0;width:96px;font-weight:700;color:#625D69;font-size:14px;border-top:1px solid #ECE6E8;white-space:nowrap;">${esc(k)}</th>` +
+    `<td valign="top" style="padding:11px 0;color:#2A2730;font-size:15.5px;border-top:1px solid #ECE6E8;white-space:pre-wrap;word-break:keep-all;">${
+      type === 'tel' ? `<a href="tel:${esc(String(v).replace(/\D/g, ''))}" style="color:#253173;font-weight:700;text-decoration:none;">${esc(v)}</a>` : esc(v)
+    }</td></tr>`;
+  const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#F6F4F2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F4F2;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #ECE6E8;border-radius:14px;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',-apple-system,sans-serif;color:#2A2730;">
+<tr><td style="height:6px;background:#F2AFC0;border-radius:14px 14px 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding:24px 24px 6px;">
+<p style="margin:0 0 8px;font-size:13px;color:#625D69;">디어 마이 베이커리 홈페이지</p>
+<h1 style="margin:0;font-size:21px;line-height:1.45;color:#253173;word-break:keep-all;">${esc(heading)}</h1>
+${lead ? `<p style="margin:10px 0 0;font-size:15px;line-height:1.65;color:#2A2730;word-break:keep-all;">${esc(lead)}</p>` : ''}
+</td></tr>
+<tr><td style="padding:14px 24px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${shown.map(cell).join('')}</table></td></tr>
+${foot ? `<tr><td style="padding:8px 24px 0;"><p style="margin:0;padding:12px 14px;background:#FDEEF2;border-radius:10px;font-size:14.5px;line-height:1.6;color:#2A2730;">${esc(foot)}</p></td></tr>` : ''}
+${button ? `<tr><td style="padding:18px 24px 4px;"><a href="${esc(button.href)}" style="display:inline-block;padding:12px 20px;background:#253173;color:#FFFFFF;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none;">${esc(button.label)}</a></td></tr>` : ''}
+<tr><td style="padding:18px 24px 24px;font-size:12.5px;line-height:1.6;color:#625D69;">디어 마이 베이커리 홈페이지에서 자동으로 보낸 메일이에요. 이 메일에 답장해도 손님에게는 가지 않으니, 적힌 연락처로 연락해 주세요.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+
+const ADMIN_BTN = { label: '관리자 화면 열기', href: SITE + '/admin' };
+const rsvRows = (row, items) => [
+  ['예약번호', row.code],
+  ['예약자', row.name],
+  ['연락처', prettyPhone(row.phone), 'tel'],
+  ['픽업', `${krDate(row.pickup_date)} ${krTime(row.pickup_time)}`],
+  ['케이크', itemsLine(items)],
+  ['금액', won(row.amount)],
+  ['요청사항', row.memo],
+];
+
+function mailReservation(row, cfg) {
+  const items = parseItems(row.items);
+  const due = row.created_at + cfg.payHours * 3600e3;
+  return composeMail({
+    subject: `[디마베 새 예약] ${krDate(row.pickup_date)} ${krTime(row.pickup_time)} · ${row.name}님 · 케이크 ${row.qty}개`,
+    heading: '크리스마스 케이크 예약이 들어왔어요',
+    lead:
+      cfg.payMode === 'transfer'
+        ? `손님에게 입금 계좌를 안내했고, ${krStamp(due)}까지 입금하기로 돼 있어요. 통장에서 입금을 확인하면 관리자 화면에서 ‘입금 확인’을 눌러 주세요. 예약도 함께 확정돼요.`
+        : '픽업할 때 매장에서 결제하는 예약이에요. 관리자 화면에서 확인한 뒤 ‘확정’으로 바꿔 주세요.',
+    rows: [...rsvRows(row, items), ['접수 시각', krStamp(row.created_at)]],
+    button: ADMIN_BTN,
+  });
+}
+function mailPayClaim(row) {
+  const items = parseItems(row.items);
+  return composeMail({
+    subject: `[디마베 입금 알림] ${row.name}님 · ${won(row.amount)} · 예약번호 ${row.code}`,
+    heading: '손님이 입금했다고 알려 왔어요',
+    lead: '통장에서 입금이 들어왔는지 확인한 뒤 관리자 화면에서 ‘입금 확인’을 눌러 주세요. 입금을 확인하면 예약도 함께 확정돼요.',
+    rows: [...rsvRows(row, items), ['알린 시각', krStamp(row.pay_claimed || Date.now())]],
+    button: ADMIN_BTN,
+  });
+}
+function mailCancel(row) {
+  const items = parseItems(row.items);
+  return composeMail({
+    subject: `[디마베 예약 취소] ${krDate(row.pickup_date)} ${krTime(row.pickup_time)} · ${row.name}님 · 케이크 ${row.qty}개`,
+    heading: '손님이 예약을 직접 취소했어요',
+    lead: '관리자 화면에도 ‘취소’로 바뀌었고, 그 날짜 수량은 다시 예약을 받을 수 있게 풀렸어요. 따로 하실 일은 없어요.',
+    rows: [...rsvRows(row, items), ['취소 시각', krStamp(Date.now())]],
+    button: ADMIN_BTN,
+  });
+}
+function mailInquiry(q) {
+  const when = [krDate(q.want_date), krTime(q.want_time)].filter(Boolean).join(' ');
+  return composeMail({
+    subject: `[디마베 문의] ${q.kind} · ${q.name}님`,
+    heading: '홈페이지로 문의가 들어왔어요',
+    lead: '적어 주신 연락처로 전화나 문자로 답해 주세요. 관리자 화면의 ‘문의’ 탭에서도 볼 수 있어요.',
+    rows: [
+      ['문의 종류', q.kind],
+      ['성함', q.name],
+      ['연락처', prettyPhone(q.phone), 'tel'],
+      ['희망 날짜', when],
+      ['품목·수량', q.items],
+      ['요청사항', q.note],
+      ['접수 시각', krStamp(q.created_at)],
+    ],
+    button: { label: '관리자 화면에서 보기', href: SITE + '/admin#inquiries' },
+  });
+}
+function mailTest(to) {
+  return composeMail({
+    subject: '[디마베] 알림 메일 테스트',
+    heading: '알림 메일이 잘 도착했어요',
+    lead: '이 메일을 받았다면 새 예약, 입금 알림, 예약 취소, 홈페이지 문의도 이 주소로 와요.',
+    rows: [
+      ['받는 주소', to.join('\n')],
+      ['보낸 시각', krStamp(Date.now())],
+    ],
+    button: ADMIN_BTN,
+  });
+}
+
+/* 메일 전용 Worker에 보내고, 결과를 최근 20건까지 적어 둡니다 (관리자 화면 > 설정에서 확인) */
+async function sendNotice(env, db, kind, mail) {
+  const to = notifyTo(env);
+  let result;
+  if (!env.MAILER) result = { ok: false, error: 'no_mailer', results: [] };
+  else if (!to.length) result = { ok: false, error: 'no_recipient', results: [] };
+  else {
+    try {
+      const res = await env.MAILER.fetch('https://mailer.internal/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ to, subject: mail.subject, text: mail.text, html: mail.html }),
+      });
+      result = await res.json().catch(() => ({ ok: false, error: 'mailer_' + res.status, results: [] }));
+    } catch (e) {
+      result = { ok: false, error: String((e && e.message) || e).slice(0, 160), results: [] };
+    }
+  }
+  if (!result.ok) console.error('notify failed', kind, JSON.stringify(result));
+  if (db) {
+    try {
+      const log = (await getSetting(db, MAIL_LOG_KEY)) || [];
+      log.unshift({
+        at: Date.now(),
+        kind,
+        subject: mail.subject.slice(0, 140),
+        ok: !!result.ok,
+        error: result.error || '',
+        results: (result.results || []).slice(0, 10).map((r) => ({ to: String(r.to || ''), ok: !!r.ok, code: String(r.code || '').slice(0, 60) })),
+      });
+      await putSetting(db, MAIL_LOG_KEY, log.slice(0, 20));
+    } catch (e) {
+      console.error('notify log', e);
+    }
+  }
+  return result;
+}
+/* 손님 화면은 기다리지 않게, 응답을 보낸 뒤에 메일을 보냅니다 */
+const notify = (ctx, env, db, kind, mail) => {
+  const job = sendNotice(env, db, kind, mail).catch((e) => console.error('notify', e));
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+  return job;
+};
 
 /* ---------- 요청 처리 ---------- */
 async function readBody(request) {
@@ -418,7 +664,7 @@ async function publicConfig(db, cfg, { ready, reason, admin }) {
   };
 }
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   const path = url.pathname.replace(/\/+$/, '');
   const method = request.method;
   const db = env.DB;
@@ -430,11 +676,45 @@ async function handleApi(request, env, url) {
   if (!db) {
     if (path === '/api/xmas/config' && method === 'GET') return json(await publicConfig(null, normalizeConfig(null), { ready: false, reason: 'no_db' }));
     if (path === '/api/admin/state' && method === 'GET') return json({ ok: true, db: false, hasPassword: false, authed: false });
+    if (path === '/api/inquiry') return fail('not_ready', `지금은 홈페이지로 문의를 보낼 수 없어요. 카카오톡이나 전화(${TEL})로 연락해 주세요.`, 503);
     return fail('not_ready', `온라인 예약을 준비하고 있어요. 전화(${TEL})로 문의해 주세요.`, 503);
   }
   await ensureSchema(db);
 
   /* ----- 손님용 ----- */
+  if (path === '/api/inquiry' && method === 'POST') {
+    const body = await readBody(request);
+    if (!body) return fail('bad_request', '입력 내용을 다시 확인해 주세요.');
+    if (body.website) return json({ ok: true }); // 자동 입력 프로그램이 채우는 숨은 칸
+    const name = normName(body.name);
+    const phone = normPhone(body.phone);
+    const kind = INQ_KINDS.includes(body.kind) ? body.kind : '기타 문의';
+    const wantDate = isDate(body.date) ? body.date : '';
+    const wantTime = isTime(body.time) ? body.time : '';
+    const items = str(body.items, 500);
+    const note = str(body.note, 500);
+    if (!name) return fail('name', '성함을 적어 주세요.');
+    if (!validPhone(phone)) return fail('phone', '연락처를 정확히 적어 주세요. 답을 드릴 번호예요.');
+    if (!items && !note) return fail('items', '품목과 수량이나 문의 내용을 적어 주세요.');
+    if (body.agree !== true) return fail('agree', '개인정보 수집·이용에 동의해 주세요.');
+    const now = Date.now();
+    /* 버튼을 두 번 눌러 같은 문의가 겹쳐 들어오는 것을 막습니다 */
+    const dup = await db
+      .prepare('SELECT id, created_at FROM inquiries WHERE phone = ? AND kind = ? AND items = ? AND note = ? AND created_at > ?')
+      .bind(phone, kind, items, note, now - 10 * 60000)
+      .first();
+    if (dup) return json({ ok: true, inquiry: { id: dup.id, createdAt: dup.created_at } });
+    if (!(await hit(db, 'inquiry:' + ip, 10, 3600)) || !(await hit(db, 'inquiry-phone:' + phone, 5, 86400)))
+      return fail('too_many', `문의가 너무 많이 들어왔어요. 잠시 뒤에 다시 보내거나 전화(${TEL})로 연락해 주세요.`, 429);
+    const res = await db
+      .prepare('INSERT INTO inquiries (kind, name, phone, want_date, want_time, items, note, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(kind, name, phone, wantDate, wantTime, items, note, 'new', now, now)
+      .run();
+    const id = res.meta.last_row_id;
+    notify(ctx, env, db, 'inquiry', mailInquiry({ kind, name, phone, want_date: wantDate, want_time: wantTime, items, note, created_at: now }));
+    return json({ ok: true, inquiry: { id, createdAt: now } });
+  }
+
   if (path === '/api/xmas/config' && method === 'GET') {
     const [cfg, auth, admin] = await Promise.all([loadConfig(db), getSetting(db, 'admin_auth'), isAdmin(request, db)]);
     return json(await publicConfig(db, cfg, { ready: !!auth, reason: auth ? '' : 'no_admin', admin }));
@@ -497,6 +777,7 @@ async function handleApi(request, env, url) {
           .run();
         if (!res.meta.changes) return fail('full', '방금 이 날짜의 예약이 마감됐어요. 다른 날짜를 골라 주세요.', 409);
         const row = await db.prepare('SELECT * FROM reservations WHERE code = ?').bind(code).first();
+        notify(ctx, env, db, 'reserve', mailReservation(row, cfg));
         return json({ ok: true, reservation: publicView(row, cfg, today) });
       } catch (e) {
         if (!String(e && e.message).includes('UNIQUE')) throw e;
@@ -526,8 +807,10 @@ async function handleApi(request, env, url) {
       /* 손님이 '입금했어요'를 누르면 시각만 적어 두고, 실제 확인은 매장에서 합니다 */
       if (cfg.payMode !== 'transfer') return fail('bad_request', '지금은 매장에서 결제하는 예약이에요.');
       if (!['new', 'confirmed'].includes(row.status)) return fail('closed', '진행 중인 예약이 아니에요.', 409);
-      if (!row.paid && !row.pay_claimed) await db.prepare('UPDATE reservations SET pay_claimed = ?, updated_at = ? WHERE id = ?').bind(Date.now(), Date.now(), row.id).run();
+      const first = !row.paid && !row.pay_claimed;
+      if (first) await db.prepare('UPDATE reservations SET pay_claimed = ?, updated_at = ? WHERE id = ?').bind(Date.now(), Date.now(), row.id).run();
       const updated = await db.prepare('SELECT * FROM reservations WHERE id = ?').bind(row.id).first();
+      if (first) notify(ctx, env, db, 'paid', mailPayClaim(updated));
       return json({ ok: true, reservation: publicView(updated, cfg, today) });
     }
 
@@ -535,6 +818,7 @@ async function handleApi(request, env, url) {
     if (!canCancel(row, cfg, today)) return fail('too_late', `지금은 직접 취소할 수 없어요. 전화(${TEL})로 문의해 주세요.`, 409);
     await db.prepare("UPDATE reservations SET status = 'cancelled', admin_note = TRIM(admin_note || ' [손님이 직접 취소]'), updated_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
     const updated = await db.prepare('SELECT * FROM reservations WHERE id = ?').bind(row.id).first();
+    notify(ctx, env, db, 'cancel', mailCancel(updated));
     return json({ ok: true, reservation: publicView(updated, cfg, today) });
   }
 
@@ -580,8 +864,53 @@ async function handleApi(request, env, url) {
         purged = r.meta.changes || 0;
       }
       await db.prepare('DELETE FROM rate WHERE reset_at <= ?').bind(Math.floor(Date.now() / 1000)).run();
-      const { results } = await db.prepare('SELECT * FROM reservations ORDER BY pickup_date, pickup_time, id').all();
-      return json({ ok: true, today, phase: phaseOf(cfg, today), config: cfg, times: timeSlots(cfg), reservations: (results || []).map(adminView), purged, tel: TEL });
+      /* 문의는 받은 날부터 정해 둔 날짜가 지나면 지웁니다 */
+      await db.prepare('DELETE FROM inquiries WHERE created_at < ?').bind(Date.now() - INQ_KEEP_DAYS * 86400e3).run();
+      const [{ results }, inq, log] = await Promise.all([
+        db.prepare('SELECT * FROM reservations ORDER BY pickup_date, pickup_time, id').all(),
+        db.prepare('SELECT * FROM inquiries ORDER BY id DESC LIMIT 300').all(),
+        getSetting(db, MAIL_LOG_KEY),
+      ]);
+      return json({
+        ok: true,
+        today,
+        phase: phaseOf(cfg, today),
+        config: cfg,
+        times: timeSlots(cfg),
+        reservations: (results || []).map(adminView),
+        inquiries: (inq.results || []).map(inquiryView),
+        notify: { ready: !!env.MAILER, to: notifyTo(env), log: (log || []).slice(0, 8) },
+        purged,
+        tel: TEL,
+      });
+    }
+
+    if (path === '/api/admin/notify-test' && method === 'POST') {
+      const to = notifyTo(env);
+      const result = await sendNotice(env, db, 'test', mailTest(to));
+      const log = await getSetting(db, MAIL_LOG_KEY);
+      return json({ ok: true, result, notify: { ready: !!env.MAILER, to, log: (log || []).slice(0, 8) } });
+    }
+
+    const mq = path.match(/^\/api\/admin\/inquiries\/(\d+)$/);
+    if (mq) {
+      const id = Number(mq[1]);
+      const row = await db.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first();
+      if (!row) return fail('not_found', '문의를 찾지 못했어요.', 404);
+      if (method === 'DELETE') {
+        await db.prepare('DELETE FROM inquiries WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+      if (method === 'PATCH') {
+        const body = await readBody(request);
+        if (!body) return fail('bad_request', '입력 내용을 다시 확인해 주세요.');
+        const status = body.status === undefined ? row.status : body.status;
+        if (!['new', 'done'].includes(status)) return fail('status', '상태 값을 다시 확인해 주세요.');
+        const note = body.adminNote === undefined ? row.admin_note : str(body.adminNote, 300);
+        await db.prepare('UPDATE inquiries SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?').bind(status, note, Date.now(), id).run();
+        const updated = await db.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first();
+        return json({ ok: true, inquiry: inquiryView(updated) });
+      }
     }
 
     if (path === '/api/admin/settings' && method === 'PUT') {
@@ -728,12 +1057,13 @@ async function serveVideo(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.endsWith('.mp4')) return serveVideo(request, env, url);
+    if (url.pathname.startsWith('/mailer/') || url.pathname === '/mailer') return new Response('Not found', { status: 404 });
     if (url.pathname.startsWith('/api/')) {
       try {
-        return await handleApi(request, env, url);
+        return await handleApi(request, env, url, ctx);
       } catch (e) {
         console.error('api error', e && e.stack ? e.stack : e);
         return fail('server_error', '잠시 문제가 생겼어요. 조금 뒤에 다시 시도해 주세요.', 500);

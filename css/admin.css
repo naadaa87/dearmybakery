@@ -210,3 +210,13 @@ input[type=radio] { width: 20px; height: 20px; accent-color: var(--navy); flex: 
   .a-rsv { break-inside: avoid; border-left-width: 1px; }
   .a-group { break-inside: auto; }
 }
+
+/* 문의 탭 · 알림 메일 */
+.a-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--berry); color: #fff; font-size: 12.5px; font-weight: 700; vertical-align: 1px; }
+.a-inq.is-done { border-left-color: var(--line); }
+.a-inq .a-memo { white-space: pre-wrap; }
+.a-inq-del { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+.a-mails { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-weight: 700; color: var(--navy); }
+.a-maillog ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.a-maillog li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14.5px; }
+.a-maillog small { flex-basis: 100%; color: var(--berry); font-size: 13.5px; }

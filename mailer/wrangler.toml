@@ -1,0 +1,20 @@
+# 디어 마이 베이커리 — 알림 메일 Worker
+# Cloudflare 대시보드 > Workers & Pages에서 이 저장소를 연결하고, 루트 디렉터리를 mailer로 두면
+# main 브랜치에 올릴 때마다 자동으로 배포됩니다.
+name = "dearmybakery-mail"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# 인터넷에서 바로 부를 수 있는 주소는 만들지 않아요. 홈페이지(Pages)가 서비스 바인딩으로만 부릅니다.
+workers_dev = false
+preview_urls = false
+
+# 대시보드에서 넣은 변수는 배포해도 지우지 않아요
+keep_vars = true
+
+# Cloudflare 메일 보내기. 계정의 '확인된 주소'로만 보낼 수 있어요.
+[[send_email]]
+name = "EMAIL"
+
+[observability]
+enabled = true

@@ -2,7 +2,8 @@
   "version": 1,
   "include": [
     "/api/*",
-    "/images/xmas/promo.mp4"
+    "/images/xmas/promo.mp4",
+    "/mailer/*"
   ],
   "exclude": []
 }

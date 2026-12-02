@@ -70,7 +70,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
   };
 
-  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: 'list', date: 'all', status: 'active', q: '' };
+  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: location.hash === '#inquiries' ? 'inq' : 'list', date: 'all', status: 'active', q: '', inq: [], inqFilter: 'new', notify: null };
 
   const api = async (method, path, body) => {
     let res;
@@ -155,9 +155,11 @@
       return false;
     }
     const before = S.rows.length;
-    Object.assign(S, { cfg: res.config, rows: res.reservations, times: res.times, today: res.today, phase: res.phase, tel: res.tel });
+    const inqBefore = S.inq.length;
+    Object.assign(S, { cfg: res.config, rows: res.reservations, times: res.times, today: res.today, phase: res.phase, tel: res.tel, inq: res.inquiries || [], notify: res.notify || null });
     if (res.purged) toast(`보관 기간이 지난 예약 ${res.purged}건의 이름과 연락처를 지웠어요.`);
     if (quiet && S.rows.length > before) toast(`새 예약이 ${S.rows.length - before}건 들어왔어요.`);
+    else if (quiet && S.inq.length > inqBefore) toast(`새 문의가 ${S.inq.length - inqBefore}건 들어왔어요.`);
     viewDash();
     return true;
   };
@@ -180,9 +182,11 @@
       tile('오늘 픽업', `${todayRows.length}건`, `케이크 ${sum(todayRows, r => r.qty)}개`, () => { Object.assign(S, { tab: 'list', status: 'active', date: S.today, q: '' }); viewDash(); }),
       tile('예약 금액', won(sum(rows, r => r.amount)), `결제 완료 ${rows.filter(r => r.paid).length}건`));
 
-    const tabs = [['list', '예약 목록'], ['dates', '날짜별 현황'], ['settings', '설정']];
-    const tabBar = h('div', { class: 'a-tabs', role: 'tablist' }, tabs.map(([id, label]) =>
-      h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', class: S.tab === id ? 'is-on' : '', onclick: () => { S.tab = id; viewDash(); } }, label)));
+    const newInq = S.inq.filter(q => q.status === 'new').length;
+    const tabs = [['list', '예약 목록'], ['inq', '문의', newInq], ['dates', '날짜별 현황'], ['settings', '설정']];
+    const tabBar = h('div', { class: 'a-tabs', role: 'tablist' }, tabs.map(([id, label, badge]) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', class: S.tab === id ? 'is-on' : '', onclick: () => { S.tab = id; viewDash(); } },
+        label, badge ? h('span', { class: 'a-badge', 'aria-label': `확인 전 ${badge}건` }, badge) : null)));
 
     const head = h('div', { class: 'a-top' },
       h('div', null,
@@ -190,7 +194,7 @@
         h('p', { class: 'a-sub' }, `사전예약 ${md(S.cfg.reserveStart)} – ${md(S.cfg.reserveEnd)} · 픽업 ${md(S.cfg.pickupStart)} – ${md(S.cfg.pickupEnd)}`)),
       h('span', { class: 'a-phase is-' + S.phase }, PHASE[S.phase]));
 
-    const body = S.tab === 'list' ? tabList() : S.tab === 'dates' ? tabDates() : tabSettings();
+    const body = S.tab === 'list' ? tabList() : S.tab === 'inq' ? tabInquiries() : S.tab === 'dates' ? tabDates() : tabSettings();
     const y = window.scrollY;
     app.replaceChildren(head, tiles, tabBar, body);
     window.scrollTo(0, y);
@@ -285,6 +289,91 @@
       h('div', { class: 'a-chips', role: 'group', 'aria-label': '상태별 보기' }, chips.map(([v, label]) =>
         h('button', { type: 'button', class: S.status === v ? 'is-on' : '', 'aria-pressed': S.status === v ? 'true' : 'false', onclick: () => { S.status = v; viewDash(); } }, label))),
       countEl, rowsBox);
+  };
+
+  /* ----- 홈페이지 문의 ----- */
+  const tabInquiries = () => {
+    const list = S.inq.filter(q => S.inqFilter === 'all' || q.status === S.inqFilter);
+    const chips = [['new', '확인 전'], ['done', '답변 완료'], ['all', '전체']];
+    const inqCard = q => {
+      const patch = async (body, okMsg) => {
+        const res = await api('PATCH', `/api/admin/inquiries/${q.id}`, body);
+        if (!res.ok) return toast(res.message || '바꾸지 못했어요.');
+        Object.assign(q, res.inquiry);
+        toast(okMsg);
+        viewDash();
+      };
+      const delBox = h('span', { class: 'a-inq-del' });
+      const resetDel = () => delBox.replaceChildren(h('button', { class: 'a-btn ghost small danger', type: 'button', onclick: () => delBox.replaceChildren(
+        h('span', null, '지울까요?'),
+        h('button', { class: 'a-btn small danger', type: 'button', onclick: async () => {
+          const res = await api('DELETE', `/api/admin/inquiries/${q.id}`);
+          if (!res.ok) return toast(res.message || '지우지 못했어요.');
+          S.inq = S.inq.filter(x => x.id !== q.id);
+          toast('문의를 지웠어요.');
+          viewDash();
+        } }, '지우기'),
+        h('button', { class: 'a-btn ghost small', type: 'button', onclick: resetDel }, '그대로 두기')) }, '지우기'));
+      resetDel();
+      const when = [q.date && longDate(q.date), q.time && longTime(q.time)].filter(Boolean).join(' ');
+      const sms = `sms:${q.phone}?&body=${encodeURIComponent(`[디어 마이 베이커리] ${q.name}님, 문의 주셔서 고맙습니다.\n`)}`;
+      return h('article', { class: 'a-rsv a-inq is-' + q.status },
+        h('div', { class: 'a-rsv-main' },
+          h('div', { class: 'a-rsv-top' },
+            h('span', { class: 'a-tag' + (q.status === 'new' ? ' is-claim' : '') }, q.kind),
+            h('span', { class: 'a-name' }, q.name),
+            q.phone && h('a', { class: 'a-phone', href: `tel:${q.phone}` }, prettyPhone(q.phone)),
+            q.status === 'done' && h('span', { class: 'a-tag is-paid' }, '답변 완료')),
+          when && h('p', { class: 'a-memo' }, h('span', null, '희망'), when),
+          q.items && h('p', { class: 'a-memo' }, h('span', null, '품목'), q.items),
+          q.note && h('p', { class: 'a-memo' }, h('span', null, '요청'), q.note),
+          h('p', { class: 'a-meta' }, `${stamp(q.createdAt)} 접수`)),
+        h('div', { class: 'a-rsv-act' },
+          q.status === 'new'
+            ? h('button', { class: 'a-btn small', type: 'button', onclick: () => patch({ status: 'done' }, `${q.name}님 문의를 답변 완료로 표시했어요.`) }, '답변 완료')
+            : h('button', { class: 'a-btn ghost small', type: 'button', onclick: () => patch({ status: 'new' }, '확인 전으로 돌렸어요.') }, '확인 전으로'),
+          q.phone && h('a', { class: 'a-btn ghost small', href: sms }, '문자 보내기'),
+          delBox));
+    };
+    return h('section', { class: 'a-panel' },
+      h('p', { class: 'a-sub' }, '주문 문의 페이지에서 손님이 보낸 문의예요. 연락처로 답한 뒤 ‘답변 완료’를 눌러 두세요. 문의는 받은 날부터 90일 뒤에 지워져요.'),
+      h('div', { class: 'a-chips', role: 'group', 'aria-label': '문의 상태별 보기' }, chips.map(([v, label]) =>
+        h('button', { type: 'button', class: S.inqFilter === v ? 'is-on' : '', 'aria-pressed': S.inqFilter === v ? 'true' : 'false', onclick: () => { S.inqFilter = v; viewDash(); } }, label))),
+      h('p', { class: 'a-count' }, `${list.length}건`),
+      h('div', { class: 'a-rows' }, list.length ? list.map(inqCard)
+        : h('p', { class: 'a-empty' }, S.inq.length ? '조건에 맞는 문의가 없어요.' : '아직 들어온 문의가 없어요. 손님이 주문 문의 페이지에서 보내면 여기에 보여요.')));
+  };
+
+  /* ----- 알림 메일 (설정 탭) ----- */
+  const MAIL_KIND = { reserve: '새 예약', paid: '입금 알림', cancel: '예약 취소', inquiry: '문의', test: '테스트' };
+  const mailReason = code => (/RECIPIENT_(PLAN_RESTRICTED|NOT_ALLOWED)/.test(code) ? '확인 메일을 아직 누르지 않은 주소예요'
+    : /SENDER|DOMAIN|NOT_READY|NOT_CONFIGURED/.test(code) ? '보내는 주소 설정이 아직 끝나지 않았어요'
+    : /LIMIT/.test(code) ? '보낼 수 있는 양을 넘었어요' : code ? `보내지 못했어요 (${code})` : '보내지 못했어요');
+  const mailError = e => (e === 'no_mailer' ? '메일 보내는 기능이 아직 연결되지 않았어요' : e === 'no_recipient' ? '받을 주소가 없어요' : '보내지 못했어요');
+  const notifyBox = () => {
+    const n = S.notify || { ready: false, to: [], log: [] };
+    const problem = !n.ready ? '메일 보내는 기능이 아직 연결되지 않았어요. 연결되면 여기에 받는 주소가 보여요.' : !n.to.length ? '받을 메일 주소가 아직 등록되지 않았어요.' : '';
+    const testBtn = h('button', { class: 'a-btn ghost', type: 'button', disabled: !!problem, onclick: async () => {
+      testBtn.disabled = true;
+      testBtn.textContent = '보내는 중…';
+      const res = await api('POST', '/api/admin/notify-test', {});
+      if (!res.ok) { testBtn.disabled = false; testBtn.textContent = '테스트 메일 보내기'; return toast(res.message || '보내지 못했어요.'); }
+      S.notify = res.notify;
+      toast(res.result && res.result.ok ? '테스트 메일을 보냈어요. 메일함을 확인해 보세요.' : '테스트 메일을 보내지 못했어요. 아래 기록을 확인해 주세요.');
+      viewDash();
+    } }, '테스트 메일 보내기');
+    const log = (n.log || []).slice(0, 6);
+    return h('fieldset', { class: 'a-set a-notify' }, h('legend', null, '알림 메일'),
+      h('p', null, '새 예약, 손님의 입금 알림, 손님이 직접 한 취소, 홈페이지 문의가 들어오면 아래 주소로 메일을 보내요.'),
+      problem ? h('p', { class: 'a-err' }, problem) : h('ul', { class: 'a-mails' }, n.to.map(t => h('li', null, t))),
+      h('p', { class: 'a-sub' }, '받는 주소를 바꾸거나 더하려면 Cloudflare에서 그 주소의 확인 메일을 한 번 눌러야 해요.'),
+      h('div', null, testBtn),
+      log.length ? h('div', { class: 'a-maillog' }, h('p', { class: 'a-sub' }, '최근에 보낸 알림'),
+        h('ul', null, log.map(l => h('li', null,
+          h('span', { class: 'a-tag' + (l.ok ? ' is-paid' : ' is-claim') }, l.ok ? '보냄' : '못 보냄'),
+          h('span', null, ` ${stamp(l.at)} · ${MAIL_KIND[l.kind] || l.kind}`),
+          (l.results || []).filter(r => !r.ok).map(r => h('small', null, `${r.to}: ${mailReason(r.code)}`)),
+          !(l.results || []).length && !l.ok && h('small', null, mailError(l.error)))))) : null);
   };
 
   const exportCsv = list => {
@@ -495,7 +584,7 @@
       err,
       h('div', { class: 'a-save' }, h('button', { class: 'a-btn', type: 'submit' }, '설정 저장')));
 
-    return h('section', { class: 'a-panel' }, form, pwForm);
+    return h('section', { class: 'a-panel' }, form, notifyBox(), pwForm);
   };
 
   /* ---------- 시작 ---------- */
@@ -512,7 +601,7 @@
   $('#btnLogout').addEventListener('click', async () => { await api('POST', '/api/admin/logout', {}); S.rows = []; viewLogin(); });
   /* 예약 목록을 보고 있을 때는 2분마다 새 예약을 확인합니다 */
   setInterval(() => {
-    if (!hdAct.hidden && S.tab === 'list' && document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !S.q) load(true);
+    if (!hdAct.hidden && (S.tab === 'list' || S.tab === 'inq') && document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !S.q) load(true);
   }, 120000);
   boot();
 }

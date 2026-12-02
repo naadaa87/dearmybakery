@@ -947,3 +947,13 @@ html[lang="en"] .info div { grid-template-columns: minmax(0, 6em) minmax(0, 1fr)
 html[lang="ja"] .facts b, html[lang="zh-Hans"] .facts b { width: 3.4em; }
 html[lang="ja"] .ft-info div { grid-template-columns: minmax(0, 4.4em) minmax(0, 1fr); }
 html[lang="zh-Hans"] .ft-info div { grid-template-columns: minmax(0, 4.4em) minmax(0, 1fr); }
+
+/* 주문 문의: 홈페이지로 바로 보내기 */
+.ask-agree { gap: 4px; padding: 16px 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.ask-agree .check { font-size: 15px; line-height: 1.55; }
+.ask-agree .check input { min-height: 0; height: 22px; padding: 0; border-radius: 4px; box-shadow: none; }
+.ask-agree p { margin: 0 0 0 34px; font-size: 14px; color: var(--muted); }
+.letter .btns .btn-send { flex-basis: 100%; }
+.letter pre.is-sent { background: var(--blush); color: var(--navy); font-weight: 500; }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--berry); box-shadow: 0 0 0 3px rgba(197,48,58,.18); }
+@media (max-width: 480px) { .ask-agree p { margin-left: 0; } }
