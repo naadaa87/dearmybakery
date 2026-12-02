@@ -111,6 +111,8 @@
     }[cfg.phase]();
     els.status.textContent = text;
     els.status.className = 'x-status is-' + cfg.phase;
+    const closing = $('#xClosing');
+    if (closing) closing.hidden = !['before', 'open'].includes(cfg.phase);
     if (e.cancelDays !== undefined) $$('[data-x-cancel-days]').forEach(el => { el.textContent = e.cancelDays; });
     const ret = $('#xRetention');
     if (ret && e.retentionDays) ret.textContent = e.retentionDays;
@@ -484,6 +486,42 @@
   if ('IntersectionObserver' in window) {
     const submitWatcher = new IntersectionObserver(entries => { els.sticky.classList.toggle('is-away', entries[0].isIntersecting); });
     submitWatcher.observe(els.submit);
+  }
+
+  /* ---------- 홍보 영상 ----------
+     화면에 보일 때만 소리 없이 재생하고, 벗어나면 멈춥니다.
+     움직임 줄이기나 데이터 절약을 켠 경우에는 직접 재생 버튼을 눌러야 시작해요. */
+  const film = $('#xFilmVideo');
+  if (film) {
+    const box = $('#xFilm'), playBtn = $('#xFilmPlay'), soundBtn = $('#xFilmSound');
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
+    let held = quiet;
+    film.removeAttribute('controls');
+    box.classList.add('is-custom');
+    const sync = () => {
+      const on = !film.paused;
+      playBtn.dataset.state = on ? 'playing' : 'paused';
+      playBtn.lastElementChild.textContent = on ? '일시정지' : '재생';
+      soundBtn.dataset.state = film.muted ? 'muted' : 'sound';
+      soundBtn.lastElementChild.textContent = film.muted ? '소리 켜기' : '소리 끄기';
+    };
+    const start = () => { const p = film.play(); if (p && p.catch) p.catch(sync); };
+    ['play', 'pause', 'volumechange'].forEach(ev => film.addEventListener(ev, sync));
+    playBtn.addEventListener('click', () => {
+      if (film.paused) { held = false; start(); } else { held = true; film.pause(); }
+    });
+    soundBtn.addEventListener('click', () => {
+      film.muted = !film.muted;
+      if (!film.muted && film.paused) { held = false; start(); }
+    });
+    film.addEventListener('click', () => playBtn.click());
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { if (!held) start(); }
+        else if (!film.paused) film.pause();
+      }, { threshold: 0.35 }).observe(film);
+    }
+    sync();
   }
 
   window.DMB.xmas.then(c => {

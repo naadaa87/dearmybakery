@@ -37,7 +37,7 @@ const DEFAULT_CONFIG = {
       spec: '1호 · 지름 15cm',
       desc: '100% 동물성 생크림에 마스카포네 커스터드를 섞은 수제 크림, 그 안과 위에 통딸기를 가득 올렸어요.',
       price: 42000,
-      image: '/images/photos/strawberry-cake-sq.jpg',
+      image: '/images/xmas/cake-top.jpg',
       active: true,
     },
   ],

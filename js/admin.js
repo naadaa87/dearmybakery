@@ -423,7 +423,7 @@
         h('div', { class: 'a-grid2' }, field('이름', pin('name', { maxlength: 40 })), field('가격 (원)', pin('price', { type: 'number', min: 0, max: 1000000, step: 100, inputmode: 'numeric' }))),
         field('크기·구성', pin('spec', { maxlength: 60, placeholder: '예) 1호 · 지름 15cm' })),
         field('설명', h('textarea', { maxlength: 200, rows: 2, oninput: ev => { p.desc = ev.target.value; } }, p.desc)),
-        field('사진 주소', pin('image', { maxlength: 200, placeholder: '/images/photos/strawberry-cake-sq.jpg' }), '홈페이지에 올라가 있는 사진의 주소예요. 비워 두면 그림이 나와요.'),
+        field('사진 주소', pin('image', { maxlength: 200, placeholder: '/images/xmas/cake-top.jpg' }), '홈페이지에 올라가 있는 사진의 주소예요. 비워 두면 그림이 나와요.'),
         h('div', { class: 'a-prod-act' },
           h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: p.active, onchange: ev => { p.active = ev.target.checked; } }), '예약 받는 중'),
           c.products.length > 1 && h('button', { class: 'a-btn ghost small danger', type: 'button', onclick: () => { c.products.splice(i, 1); renderProds(); } }, '이 케이크 빼기')));
