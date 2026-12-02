@@ -679,9 +679,44 @@ async function handleApi(request, env, url) {
   return fail('not_found', '요청한 주소를 찾지 못했어요.', 404);
 }
 
+/* ---------- 영상 파일 ----------
+   Cloudflare Pages는 영상을 나눠 받는 요청(Range)에 응답하지 않아서, 아이폰 사파리에서 영상이 재생되지 않을 수 있어요.
+   _routes.json에 적은 영상 주소만 여기로 와서, 요청한 구간만 잘라 206으로 보내 줍니다. */
+async function serveVideo(request, env, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+  const res = await env.ASSETS.fetch(new Request(new URL(url.pathname, url.origin), { method: 'GET' }));
+  if (!res.ok) return res;
+  const buf = await res.arrayBuffer();
+  const size = buf.byteLength;
+  const head = {
+    'Content-Type': 'video/mp4',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  const etag = res.headers.get('ETag');
+  if (etag) head.ETag = etag;
+  const body = data => (request.method === 'HEAD' ? null : data);
+  const m = /^bytes=(\d*)-(\d*)$/.exec((request.headers.get('Range') || '').trim());
+  if (m && (m[1] !== '' || m[2] !== '')) {
+    let start, end;
+    if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+    else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+    if (start >= size || start > end) {
+      return new Response(null, { status: 416, headers: { ...head, 'Content-Range': `bytes */${size}` } });
+    }
+    return new Response(body(buf.slice(start, end + 1)), {
+      status: 206,
+      headers: { ...head, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) },
+    });
+  }
+  return new Response(body(buf), { status: 200, headers: { ...head, 'Content-Length': String(size) } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.endsWith('.mp4')) return serveVideo(request, env, url);
     if (url.pathname.startsWith('/api/')) {
       try {
         return await handleApi(request, env, url);
