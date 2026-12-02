@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/css/style.css?v=20261202d">
+<link rel="stylesheet" href="/css/style.css?v=20261202e">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Bakery", "name": "디어 마이 베이커리", "alternateName": ["Dear My Bakery", "디마베", "디어마이베이커리"], "url": "https://dearmybakery.pages.dev/", "image": "https://dearmybakery.pages.dev/og-image.png", "telephone": "+82-31-8073-8855", "priceRange": "₩", "servesCuisine": ["베이커리", "디저트", "커피"], "acceptsReservations": true, "paymentAccepted": "신용카드, 카카오페이, 제로페이, 경기지역화폐", "hasMenu": "https://dearmybakery.pages.dev/menu", "address": {"@type": "PostalAddress", "streetAddress": "위시티로 75 풍산트윈시티 1동 103호", "addressLocality": "고양시 일산동구", "addressRegion": "경기도", "postalCode": "10325", "addressCountry": "KR"}, "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "08:00", "closes": "20:00"}], "sameAs": ["https://www.instagram.com/dear_my_bakery/", "https://pf.kakao.com/_ZlxjxnG", "https://www.threads.com/@dear_my_bakery", "https://place.map.kakao.com/2054523723"]}</script>
 </head>
 <body>
@@ -53,6 +53,46 @@
   </div>
 </header>
 <main id="main">
+  <section class="xtop" id="xmas" aria-labelledby="xtopTitle" data-xmas-on>
+    <div class="wrap xtop-in">
+      <div class="xtop-head">
+        <p class="x-merry">Merry Christmas</p>
+        <h2 id="xtopTitle"><span class="x-g">크리스마스 딸기 케이크</span> <span class="x-r">사전예약</span></h2>
+        <p class="x-status is-before" data-xmas-status>12.7(월)부터 예약을 받아요</p>
+      </div>
+      <figure class="x-film" data-film>
+        <div class="x-film-frame">
+          <video src="/images/xmas/promo.mp4" poster="/images/xmas/promo-poster.jpg" width="1280" height="720" muted loop playsinline preload="none" controls aria-describedby="xtopFilmDesc"></video>
+        </div>
+        <div class="x-film-ctrl">
+          <button type="button" class="x-film-btn" data-film-play data-state="paused">
+            <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8L13 8z" fill="currentColor"/></svg>
+            <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>
+            <span>재생</span>
+          </button>
+          <button type="button" class="x-film-btn" data-film-sound data-state="muted">
+            <svg class="i-mute" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 6h3l4-3.4v10.8l-4-3.4h-3z" fill="currentColor"/><path d="M11 6l3.6 4M14.6 6L11 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg class="i-sound" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 6h3l4-3.4v10.8l-4-3.4h-3z" fill="currentColor"/><path d="M10.8 5.4a3.7 3.7 0 010 5.2M12.9 3.5a6.4 6.4 0 010 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>소리 켜기</span>
+          </button>
+        </div>
+        <figcaption class="sr-only" id="xtopFilmDesc">슈가파우더를 뿌린 통딸기 케이크가 식탁에 놓이고 두 사람이 케이크를 주고받은 뒤, 크리스마스 트리 앞에서 사전예약 기간 12월 7일부터 20일, 픽업 기간 12월 18일부터 27일을 알려 주는 10초 영상이에요.</figcaption>
+      </figure>
+      <div class="xtop-body">
+        <p class="lede">통딸기를 가득 올린 생딸기 듬뿍 케이크를 크리스마스에 맞춰 준비해요. 받으실 날짜와 시간을 골라 온라인으로 미리 예약해 두세요.</p>
+        <dl class="x-period">
+          <div><dt>사전예약</dt><dd data-xmas-reserve>12.7(월) – 12.20(일)</dd></div>
+          <div><dt>픽업</dt><dd data-xmas-pickup>12.18(금) – 12.27(일)</dd></div>
+        </dl>
+        <p class="xtop-cake"><b>생딸기 듬뿍 케이크</b> 1호 · 지름 15cm · <b>42,000원</b></p>
+        <div class="btns">
+          <a class="btn btn-berry" href="/xmas" data-xmas-go>사전예약 안내 보기</a>
+          <a class="btn btn-line" href="/xmas#lookup">예약 조회</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="hero" aria-labelledby="heroTitle">
     <div class="wrap hero-top">
       <h1 id="heroTitle"><span class="dear">Dear,</span>오늘 구운 빵을<br>오늘의 당신에게</h1>
@@ -241,31 +281,6 @@
     </div>
   </section>
 
-  <section class="band" id="xmas" aria-labelledby="xmasHomeTitle" data-xmas-on>
-    <div class="wrap">
-      <article class="postcard is-xmas">
-        <figure class="ph t-blush">
-          <img class="ill" src="/images/ill/strawberry-cake.svg" alt="">
-          <img class="photo" src="/images/xmas/cake-hands.jpg" width="800" height="1000" alt="두 사람이 생딸기 듬뿍 케이크를 주고받는 모습" loading="lazy" onerror="this.remove()">
-        </figure>
-        <div class="postcard-body">
-          <p class="x-merry">Merry Christmas</p>
-          <h2 id="xmasHomeTitle">크리스마스 케이크,<br>미리 예약해 두세요</h2>
-          <p>통딸기를 가득 올린 디마베 딸기 케이크를 크리스마스에 맞춰 준비해요. 원하는 날짜와 시간을 골라 온라인으로 바로 예약할 수 있어요.</p>
-          <ul class="lines">
-            <li><span>사전예약</span><span data-xmas-reserve>12.7(월) – 12.20(일)</span></li>
-            <li><span>픽업</span><span data-xmas-pickup>12.18(금) – 12.27(일)</span></li>
-            <li><span>케이크</span><span>생딸기 듬뿍 케이크 1호</span></li>
-          </ul>
-          <div class="btns">
-            <a class="btn btn-berry" href="/xmas">사전예약 안내 보기</a>
-            <a class="btn btn-line" href="/xmas#lookup">예약 조회</a>
-          </div>
-        </div>
-      </article>
-    </div>
-  </section>
-
   <section class="band mist" id="signature" aria-labelledby="sigTitle">
     <div class="wrap">
       <div class="head">
@@ -277,7 +292,7 @@
           <div class="stamp">
             <figure class="ph t-yolk">
               <img class="ill" src="/images/ill/egg-tart.svg" alt="">
-              <img class="photo" src="/images/photos/egg-tart.jpg" alt="반으로 가른 디어 마이 베이커리 에그타르트" loading="lazy" onerror="this.remove()">
+              <img class="photo" src="/images/shots/home-egg-tart.jpg" width="1000" height="750" alt="반으로 가른 에그타르트와 초코 에그타르트의 단면" loading="lazy" onerror="this.remove()">
             </figure>
             <span class="val">3,800</span>
           </div>
@@ -292,7 +307,7 @@
             <div class="stamp">
               <figure class="ph t-cream">
                 <img class="ill" src="/images/ill/danpat.svg" alt="">
-                <img class="photo" src="/images/photos/danpat.jpg" alt="이화주종 단팥빵" loading="lazy" onerror="this.remove()">
+                <img class="photo" src="/images/shots/home-danpat.jpg" width="600" height="600" alt="팥소와 밤이 보이게 가른 이화주종 단팥빵" loading="lazy" onerror="this.remove()">
               </figure>
             </div>
             <div>
@@ -304,7 +319,7 @@
             <div class="stamp">
               <figure class="ph t-blush">
                 <img class="ill" src="/images/ill/choco-baguette.svg" alt="">
-                <img class="photo" src="/images/photos/choco-baguette.jpg" alt="초코바게트" loading="lazy" onerror="this.remove()">
+                <img class="photo" src="/images/shots/home-choco-baguette.jpg" width="600" height="600" alt="접시에 올린 초코바게트" loading="lazy" onerror="this.remove()">
               </figure>
             </div>
             <div>
@@ -319,8 +334,9 @@
 
   <section class="band blush" id="promise" aria-labelledby="promiseTitle">
     <div class="wrap promise">
-      <div>
+      <div class="promise-head">
         <h2 id="promiseTitle">오늘 만든 빵,<br>오늘만 팝니다</h2>
+        <figure class="promise-ph"><img src="/images/shots/home-fresh.jpg" width="720" height="900" alt="오븐에서 막 꺼낸 에그타르트가 줄지어 놓인 모습" loading="lazy"></figure>
       </div>
       <ul class="promise-list">
         <li><h3>당일 생산, 당일 판매</h3><p>아침 8시에 문을 열고 하루 동안 나눠 구워요. 진열대에는 그날 만든 빵만 올립니다.</p></li>
@@ -335,7 +351,7 @@
       <article class="postcard">
         <figure class="ph t-blush">
           <img class="ill" src="/images/ill/strawberry-cake.svg" alt="">
-          <img class="photo" src="/images/photos/strawberry-cake.jpg" alt="마스카포네 통딸기 케이크" loading="lazy" onerror="this.remove()">
+          <img class="photo" src="/images/shots/home-season.jpg" width="900" height="1125" alt="진열대에 놓인 마스카포네 통딸기 케이크" loading="lazy" onerror="this.remove()">
         </figure>
         <div class="postcard-body">
           <img class="pm" src="/images/postmark.svg" alt="">
@@ -373,7 +389,7 @@
       <div class="stamp">
         <figure class="ph">
           <img class="ill" src="/images/ill/gift-box.svg" alt="">
-          <img class="photo" src="/images/photos/gift-box.jpg" alt="에그타르트 6구 선물 박스" loading="lazy" onerror="this.remove()">
+          <img class="photo" src="/images/shots/home-gift.jpg" width="1000" height="800" alt="선물 상자에 담은 구움과자 답례품" loading="lazy" onerror="this.remove()">
         </figure>
       </div>
     </div>
@@ -431,13 +447,19 @@
         <a class="btn btn-line" href="https://pf.kakao.com/_ZlxjxnG" target="_blank" rel="noopener">카카오톡 채널 추가</a>
       </div>
     </div>
-      <ul class="gallery" aria-label="인스타그램에 올린 빵 사진">
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-1.jpg" alt="초코 필링을 채운 초코 에그타르트" width="640" height="640" loading="lazy"></a></li>
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-2.jpg" alt="슈가파우더를 뿌린 마스카포네 통딸기 케이크" width="640" height="640" loading="lazy"></a></li>
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-3.jpg" alt="상자에 담긴 갓 구운 에그타르트" width="640" height="640" loading="lazy"></a></li>
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-4.jpg" alt="초코를 입힌 초코바게트" width="640" height="640" loading="lazy"></a></li>
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-5.jpg" alt="케이크 위에 올린 통딸기" width="640" height="640" loading="lazy"></a></li>
-        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/photos/gallery-6.jpg" alt="아이스 아메리카노" width="640" height="640" loading="lazy"></a></li>
+      <ul class="gallery" aria-label="디어 마이 베이커리 빵 사진">
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/croissants.jpg" alt="크라상, 아몬드 크라상, 더티초코" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/egg-tart-latte.jpg" alt="에그타르트와 아이스 라떼" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/choco-egg-tart.jpg" alt="초코 조각을 올린 초코 에그타르트" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/danpat-cut.jpg" alt="반으로 가른 단팥빵과 크림빵" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/danpat-rack.jpg" alt="식힘망 위의 이화주종 단팥빵" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/fig-tray.jpg" alt="무화과를 듬뿍 올린 이것이 무화과" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/dear-roll.jpg" alt="조각으로 포장한 디어롤" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/choco-bumbuk.jpg" alt="초코를 듬뿍 입힌 초코범벅" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/choco-baguette.jpg" alt="반으로 가른 초코바게트 속 초콜릿" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/sandwiches.jpg" alt="햄 샌드위치와 노란 필링 샌드위치" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/egg-tart-plate.jpg" alt="접시에 올린 에그타르트 한 개" width="640" height="640" loading="lazy"></a></li>
+        <li><a href="https://www.instagram.com/dear_my_bakery/" target="_blank" rel="noopener"><img src="/images/gallery/choco-pair.jpg" alt="초코바게트와 초코 에그타르트" width="640" height="640" loading="lazy"></a></li>
       </ul>
     </div>
   </section>
@@ -473,6 +495,6 @@
   <a href="tel:031-8073-8855">전화</a>
   <a href="https://naver.me/xmxIsUjg" target="_blank" rel="noopener">길찾기</a>
 </nav>
-<script src="/js/main.js?v=20261202d" defer></script>
+<script src="/js/main.js?v=20261202e" defer></script>
 </body>
 </html>

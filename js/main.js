@@ -61,10 +61,65 @@
     $$('[data-xmas-reserve]').forEach(el => { el.textContent = `${md(e.reserveStart)} – ${md(e.reserveEnd)}`; });
     $$('[data-xmas-pickup]').forEach(el => { el.textContent = `${md(e.pickupStart)} – ${md(e.pickupEnd)}`; });
   };
+  /* 메인 화면 맨 위 안내 문구: 예약 시작까지 며칠, 마감까지 며칠 */
+  const daysBetween = (a, b) => Math.round((Date.UTC(...b.split('-').map((n, i) => i === 1 ? n - 1 : +n)) - Date.UTC(...a.split('-').map((n, i) => i === 1 ? n - 1 : +n))) / 864e5);
+  const statusText = c => {
+    const e = c.event, t = c.today || kstDate();
+    if (c.phase === 'before') { const n = daysBetween(t, e.reserveStart); return n > 0 ? `${md(e.reserveStart)}부터 예약을 받아요 · ${n}일 남았어요` : `${md(e.reserveStart)}부터 예약을 받아요`; }
+    if (c.phase === 'open') { const n = daysBetween(t, e.reserveEnd); return n > 0 ? `지금 예약을 받고 있어요 · 마감까지 ${n}일` : '지금 예약을 받고 있어요 · 오늘 마감해요'; }
+    if (c.phase === 'pickup') return `사전예약은 마감됐어요 · 픽업은 ${md(e.pickupEnd)}까지`;
+    return '';
+  };
+  const applyStatus = c => {
+    $$('[data-xmas-status]').forEach(el => {
+      el.textContent = statusText(c);
+      el.className = 'x-status is-' + c.phase;
+    });
+    $$('[data-xmas-go]').forEach(el => {
+      el.textContent = c.phase === 'open' ? '지금 예약하기' : c.phase === 'pickup' ? '내 예약 확인하기' : '사전예약 안내 보기';
+      el.setAttribute('href', c.phase === 'pickup' ? '/xmas#lookup' : c.phase === 'open' ? '/xmas#reserve' : '/xmas');
+    });
+  };
   const isXmasPage = !!document.getElementById('xmasPage');
   const xmasReady = loadXmas(isXmasPage);
-  xmasReady.then(applyXmas);
+  xmasReady.then(c => { applyXmas(c); applyStatus(c); });
   window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md };
+
+  /* ---------- 홍보 영상 ----------
+     화면에 보일 때만 소리 없이 재생하고, 벗어나면 멈춥니다.
+     움직임 줄이기나 데이터 절약을 켠 경우에는 직접 재생 버튼을 눌러야 시작해요. */
+  $$('[data-film]').forEach(box => {
+    const film = $('video', box), playBtn = $('[data-film-play]', box), soundBtn = $('[data-film-sound]', box);
+    if (!film || !playBtn || !soundBtn) return;
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
+    let held = quiet;
+    film.removeAttribute('controls');
+    box.classList.add('is-custom');
+    const sync = () => {
+      const on = !film.paused;
+      playBtn.dataset.state = on ? 'playing' : 'paused';
+      playBtn.lastElementChild.textContent = on ? '일시정지' : '재생';
+      soundBtn.dataset.state = film.muted ? 'muted' : 'sound';
+      soundBtn.lastElementChild.textContent = film.muted ? '소리 켜기' : '소리 끄기';
+    };
+    const start = () => { const p = film.play(); if (p && p.catch) p.catch(sync); };
+    ['play', 'pause', 'volumechange'].forEach(ev => film.addEventListener(ev, sync));
+    playBtn.addEventListener('click', () => {
+      if (film.paused) { held = false; start(); } else { held = true; film.pause(); }
+    });
+    soundBtn.addEventListener('click', () => {
+      film.muted = !film.muted;
+      if (!film.muted && film.paused) { held = false; start(); }
+    });
+    film.addEventListener('click', () => playBtn.click());
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !box.closest('[hidden]')) { if (!held) start(); }
+        else if (!film.paused) film.pause();
+      }, { threshold: 0.35 }).observe(film);
+    }
+    sync();
+  });
 
   // 연도
   $$('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });

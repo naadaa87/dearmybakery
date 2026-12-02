@@ -1,31 +1,40 @@
-이 폴더의 사진은 디어 마이 베이커리가 당근 동네업체와 인스타그램에 직접 올린 사진을 홈페이지 크기에 맞게 잘라 넣은 것입니다.
-같은 이름으로 새 사진을 올리면 홈페이지 사진이 바뀝니다. (영어 소문자 이름 그대로, .jpg / 가로 1200px 안팎, 한 장 500KB 이하 권장)
+홈페이지 사진 안내
 
-지금 들어가 있는 사진
-egg-tart.jpg            에그타르트 단면 (메인 시그니처, 메뉴)
-danpat.jpg              이화주종 단팥빵 (메인 시그니처)
-choco-baguette.jpg      초코바게트 (메인 시그니처)
-strawberry-cake.jpg     크리스마스 통딸기 케이크, 세로 사진 (메인 딸기 케이크)
-strawberry-cake-sq.jpg  통딸기 케이크, 정사각형 (메뉴, 주문)
-gift-box.jpg            에그타르트 6구 박스 (메인 답례품, 주문)
-gift-set.jpg            에그타르트와 구움과자 선물 상자 (주문)
-jambon.jpg              잠봉뵈르 샌드위치 (메뉴, 주문)
-latte.jpg               아이스 아메리카노 (메뉴 음료)
-kitchen.jpg             통딸기 케이크 만드는 중 (이야기)
-brand-bear.jpg          곰 로고 (이야기)
-gallery-1~6.jpg         메인 하단 인스타그램 사진 모음
+홈페이지 사진은 구글 드라이브 '04_제품사진_보정본' 폴더의 보정 사진을 자리마다 맞는 비율로 잘라 넣은 것입니다.
+같은 이름으로 새 사진을 올리면 그 자리의 사진이 바뀝니다. (영어 소문자 이름 그대로, .jpg, 한 장 300KB 이하 권장)
 
-크리스마스 사전예약 사진과 영상은 images/xmas 폴더에 따로 모아 두었습니다. 같은 이름으로 올리면 바뀝니다.
-poster.jpg              사전예약 포스터 (예약 페이지 맨 위, 컴퓨터 화면에서만 보임)
-promo.mp4               홍보 영상 10초 (예약 페이지 포스터 아래, 1280×720, 3MB 이하 권장)
-promo-poster.jpg        영상이 재생되기 전에 보이는 장면 (영상 마지막 장면)
-cake-top.jpg            위에서 본 케이크 (예약 페이지 케이크 소개, 관리자 상품 기본 사진)
-cake-green.jpg          초록 배경 케이크 (케이크 소개 '크림')
-cake-closeup.jpg        통딸기 클로즈업 (케이크 소개 '딸기')
-cake-hands.jpg          케이크를 주고받는 손 (케이크 소개 '준비', 메인 화면 크리스마스 엽서)
-cake-wide.jpg           밝은 배경 가로 사진 (예약 페이지 맨 아래 안내, 카톡 공유 이미지 og-xmas.jpg 배경)
+images/menu      메뉴 페이지 항목 옆 정사각 사진 (400×400) — 08_5차_정사각_메뉴사진
+  egg-tart 에그타르트 / choco-egg-tart 초코 에그타르트 / danpat 이화주종 단팥빵 / choco-baguette 초코바게트
+  croissant 크라상 / almond-croissant 아몬드 크라상 / dirty-choco 더티초코 / garlic-cream-cheese 갈릭 크림치즈
+  fig 이것이 무화과 / palmier-carre 빨미까레 / ham-cheese 햄치즈당 / bear-bread 곰표 식빵
+  britzel-scone 브릿젤 스콘 / choco-bumbuk 초코범벅 / strawberry-cake 통딸기 케이크 / dear-roll 디어롤 / jambon 잠봉뵈르
 
-아직 그림으로 남아 있는 자리 (사진을 이 이름으로 올리면 자동으로 바뀝니다)
-almond-croissant.jpg    크라상·페이스트리 (메뉴)
-bear-bread.jpg          곰표 식빵 (메뉴)
-scone.jpg               스콘·구움과자 (메뉴)
+images/shots     자리별 대표 사진
+  home-egg-tart       메인 시그니처 에그타르트 (4:3)         H02 에그타르트 두 가지 단면
+  home-danpat         메인 시그니처 단팥빵 (정사각)          R08 단팥빵 단면 홍보컷
+  home-choco-baguette 메인 시그니처 초코바게트 (정사각)      R06 초코바게트 메뉴 대표컷
+  home-fresh          메인 '오늘 만든 빵' (4:5)             I02 에그타르트 구운 직후
+  home-season         메인 딸기 케이크 안내, 크리스마스 이후 (4:5)  I01 통딸기케이크 진열
+  home-gift           메인 답례품 안내 (5:4)               H03 구움과자 답례품 선물테이블
+  menu-signature … menu-drink  메뉴 분류별 사진 (4:5, 식빵만 정사각)  R01, T06, T07, M02, I01, R07, T02
+  order-cake / order-egg-tart-box / order-gift / order-delivery  케이크·답례품 주문 종류 (정사각)  I01, P01, H03, H01
+  story-oven          이야기 '매일 직접 하는 일' (정사각)    I03 에그타르트 오븐
+
+images/gallery   메인 맨 아래 사진 모음 12장 (640×640) — 05·06 폴더 연출컷
+images/gift      케이크·답례품 '선물로 들고 가기 좋게' 4장 (3:4) — 07 선물·포장 스토리 F01~F04
+images/stories   이야기 '진열대에 오르는 빵들' 10장 (3:4) — 07 제품별 스토리 M01~M10
+
+images/xmas      크리스마스 사전예약
+  poster.jpg       사전예약 포스터 (예약 페이지 맨 위, 컴퓨터 화면에서만 보임)
+  promo.mp4        홍보 영상 10초 (메인 화면 맨 위, 예약 페이지 포스터 아래 / 1280×720, 3MB 이하 권장)
+  promo-poster.jpg 영상 재생 전에 보이는 장면
+  cake-top.jpg     예약 페이지 케이크 사진 (정사각)          W02 홀리데이 테이블
+  cake-green.jpg   케이크 소개 '크림' (4:5)                 W01 그린 스탠드
+  cake-closeup.jpg 케이크 소개 '딸기' (4:5)                 W04 슈거 클로즈업
+  cake-hands.jpg   케이크 소개 '준비' (4:5)                 W03 창가 선물
+  cake-wide.jpg    예약 페이지 맨 아래 안내, 카톡 공유 이미지 배경 (16:9)  W05 겨울 배너
+
+brand-bear.jpg   이야기 페이지 곰 로고
+
+아직 쓰지 않은 사진 (이름이 확인되면 메뉴에 넣을 수 있어요)
+  B03 햄 샌드위치, B04 노란 필링 샌드위치, B05 흰 빵 단면, B08 아이스 라떼, B09 아이스 커피

@@ -161,10 +161,12 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 /* ---------- promise ---------- */
 .promise { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr); gap: clamp(28px, 5vw, 80px); }
 .promise h2 { font-size: clamp(30px, 3.8vw, 46px); }
-.promise-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.promise-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; align-self: center; align-content: start; }
 .promise-list li { padding: 22px 0; border-top: 1.5px solid #F4C8D3; display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 20px; }
 .promise-list li:last-child { border-bottom: 1.5px solid #F4C8D3; }
 .promise-list h3 { font-size: 18px; }
+.promise-ph { margin: clamp(26px, 3vw, 40px) 0 0; max-width: 340px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; background: #F7D9E1; transform: rotate(-1.2deg); box-shadow: 0 2px 4px rgba(37,49,115,.06), 0 16px 36px rgba(37,49,115,.12); }
+.promise-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .promise-list p { margin: 0; color: var(--ink); }
 
 /* ---------- postcard (season) ---------- */
@@ -262,7 +264,23 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .mrow .dots { flex: 1; border-bottom: 2px dotted #CFC7CC; transform: translateY(-5px); min-width: 24px; }
 .mrow .price { font-weight: 700; color: var(--navy); font-size: 17px; }
 .mrow .ask { font-size: 14.5px; color: var(--muted); white-space: nowrap; }
+.mrow .price, .mrow .ask { flex: none; }
 .mitem p { margin: 6px 0 0; color: var(--muted); font-size: 15px; max-width: 40em; }
+.mitem.has-ph { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 20px; align-content: start; }
+.mitem.has-ph > :not(.mthumb) { grid-column: 2; }
+.mthumb { grid-column: 1; grid-row: 1 / span 3; align-self: start; margin: 0; width: 92px; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--mist); }
+.mthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mitem.has-ph .mrow { padding-top: 6px; }
+.menu-cat aside .ph { aspect-ratio: 4 / 5; }
+.menu-cat aside .ph.is-sq { aspect-ratio: 1; }
+
+/* ----- 포장 사진, 빵 사진 줄 ----- */
+.pack, .stories { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(12px, 1.6vw, 20px); }
+.pack { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stories { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pack figure, .stories figure { margin: 0; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 8px; background: var(--mist); }
+.pack img, .stories img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pack span, .stories span { display: block; margin-top: 10px; font-weight: 700; color: var(--navy); font-size: 15.5px; }
 .badge { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
 .b-sig { background: var(--pink); color: var(--navy); }
 .b-new { background: var(--navy); color: #fff; }
@@ -390,6 +408,11 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .postcard { grid-template-columns: minmax(0, 1fr); }
   .postcard .ph { aspect-ratio: 16 / 10; min-height: 0; }
   .menu-cat { grid-template-columns: minmax(0, 1fr); }
+  .menu-cat aside .ph, .menu-cat aside .ph.is-sq { aspect-ratio: 4 / 3; }
+  .promise-ph { aspect-ratio: 4 / 3; max-width: 520px; transform: none; }
+  .pack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stories { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-right: calc(var(--gut) * -1); padding-right: var(--gut); padding-bottom: 6px; }
+  .stories li { flex: 0 0 min(42%, 220px); scroll-snap-align: start; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .steps li { margin-right: 0; padding-right: 0; }
   .options { grid-template-columns: minmax(0, 1fr); }
@@ -416,6 +439,11 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
   .ft-in { grid-template-columns: minmax(0, 1fr); }
   .ft-links { grid-template-columns: repeat(2, minmax(0, auto)); }
   .mrow h3 { font-size: 17px; }
+  .mitem.has-ph { grid-template-columns: 72px minmax(0, 1fr); column-gap: 14px; }
+  .mthumb { width: 72px; }
+  .mitem.has-ph .mrow { padding-top: 2px; gap: 8px; }
+  .mitem.has-ph .mrow h3 { max-width: none; min-width: 0; }
+  .mitem.has-ph .mrow .dots { min-width: 10px; }
   .pm { width: 70px; height: 70px; top: 18px; right: 18px; }
   .paper .pm { display: none; }
   .brand .wm { font-size: 19px; }
@@ -447,6 +475,34 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .nav .nav-event { position: relative; }
 .nav .nav-event::after { content: ""; position: absolute; top: 9px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--berry); }
 .ft-admin { margin-left: 8px; color: inherit; opacity: .7; }
+
+/* ----- 메인 화면 맨 위 크리스마스 안내 ----- */
+.xtop { position: relative; padding: clamp(26px, 3.6vw, 52px) 0 clamp(44px, 5.4vw, 76px); background: #fff; }
+.xtop::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(135deg, var(--berry) 0 16px, #fff 16px 24px, var(--pine) 24px 40px, #fff 40px 48px); }
+.xtop-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-areas: "head film" "body film"; gap: 0 clamp(28px, 4.4vw, 72px); align-items: start; }
+.xtop-head { grid-area: head; align-self: end; }
+.xtop .x-film { grid-area: film; align-self: center; }
+.xtop-body { grid-area: body; }
+.xtop h2 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.18; }
+.xtop h2 span { display: block; }
+.xtop .x-status { margin-top: 18px; }
+.xtop-body .lede { margin: 18px 0 0; }
+.xtop .x-period { margin: 24px 0 0; }
+.xtop-cake { margin: 18px 0 26px; color: var(--muted); font-size: 15.5px; }
+.xtop-cake b { color: var(--navy); }
+.xtop .x-period { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 440px; }
+.xtop .x-period div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; }
+.xtop .x-period div + div { border-top-width: 3px; }
+.xtop .x-period dd { margin: 0; font-size: clamp(19px, 1.8vw, 23px); }
+@media (max-width: 900px) {
+  .xtop-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "film" "body"; }
+  .xtop .x-film { margin-top: 22px; }
+  .xtop-body .lede { margin-top: 22px; }
+}
+@media (max-width: 700px) {
+  .xtop h2 { font-size: clamp(30px, 8.6vw, 40px); }
+  .xtop .x-period { max-width: none; }
+}
 
 /* ----- 메인 화면 이벤트 엽서 ----- */
 .postcard.is-xmas::before, .postcard.is-xmas::after { background: repeating-linear-gradient(135deg, var(--berry) 0 16px, #fff 16px 24px, var(--pine) 24px 40px, #fff 40px 48px); }
@@ -513,9 +569,9 @@ h3 { font-size: 20px; line-height: 1.45; font-weight: 700; }
 .x-film-btn[data-state="muted"] .i-sound, .x-film-btn[data-state="sound"] .i-mute { display: none; }
 
 /* ----- 예약 페이지: 마지막 안내 ----- */
-.x-closing { position: relative; overflow: hidden; background: #EDE3D9; }
+.x-closing { position: relative; overflow: hidden; background: #E2505F; }
 .x-closing-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
-.x-closing::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(246,240,234,.9) 0, rgba(246,240,234,.72) 34%, rgba(246,240,234,0) 58%); }
+.x-closing::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(255,255,255,.95) 0, rgba(255,255,255,.88) 36%, rgba(255,255,255,0) 60%); }
 .x-closing .wrap { position: relative; z-index: 2; }
 .x-closing-txt { max-width: 460px; padding: clamp(64px, 9vw, 128px) 0; }
 .x-closing h2 { font-size: clamp(28px, 3.3vw, 40px); line-height: 1.3; color: var(--navy); }
