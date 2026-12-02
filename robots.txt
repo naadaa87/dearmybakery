@@ -1,6 +1,8 @@
+# 디어 마이 베이커리 · https://dearmybakery.shop
+# 가게 정보(메뉴, 가격, 영업시간, 위치, 예약 방법)는 검색엔진과 AI 답변 서비스가 자유롭게 읽어 가도 됩니다.
 User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://dearmybakery.pages.dev/sitemap.xml
+Sitemap: https://dearmybakery.shop/sitemap.xml

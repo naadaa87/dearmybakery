@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>디어 마이 베이커리 소식</title>
+    <link>https://dearmybakery.shop/news</link>
+    <atom:link href="https://dearmybakery.shop/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>일산 식사동 위시티 빵집 디어 마이 베이커리의 새 메뉴, 케이크 예약, 가게 소식</description>
+    <language>ko</language>
+    <lastBuildDate>Wed, 02 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <item>
+      <title>크리스마스 케이크 사전예약을 받아요</title>
+      <link>https://dearmybakery.shop/news#xmas-2026</link>
+      <guid isPermaLink="true">https://dearmybakery.shop/news#xmas-2026</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0900</pubDate>
+      <description>올해 크리스마스 케이크는 통딸기를 가득 올린 생딸기 듬뿍 케이크 1호(지름 15cm, 42,000원)예요. 12월 7일(월)부터 20일(일)까지 홈페이지에서 사전예약을 받고, 12월 18일(금)부터 27일(일) 사이에 고르신 날짜와 시간에 매장에서 건네드려요. 예약하시면 24시간 안에 신한은행 110-527-802731(예금주 이승준, 디어마이베이커리)로 입금해 주세요. 매장에서 입금을 확인하면 예약이 확정되고, 진행 상황은 예약 조회에서 볼 수 있어요. 날짜마다 만들 수 있는 수량이 정해져 있어서 크리스마스이브와 당일은 일찍 마감될 수 있어요.</description>
+    </item>
+    <item>
+      <title>초코 에그타르트가 새로 나왔어요</title>
+      <link>https://dearmybakery.shop/news#choco-egg-tart</link>
+      <guid isPermaLink="true">https://dearmybakery.shop/news#choco-egg-tart</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0900</pubDate>
+      <description>디마베 에그타르트와 같은 겹겹이 바삭한 페이스트리에 초코 필링을 꽉 채우고 초코칩을 뿌렸어요. 한 개 4,500원이에요. 기본 에그타르트(3,800원)와 하나씩 골라 두 가지 맛을 비교해 보셔도 좋아요. 에그타르트는 3구·6구 박스로도 포장해 드려요. 많은 수량이 필요하면 전화로 미리 말씀해 주세요.</description>
+    </item>
+    <item>
+      <title>디어 마이 베이커리 홈페이지를 열었어요</title>
+      <link>https://dearmybakery.shop/news#homepage-open</link>
+      <guid isPermaLink="true">https://dearmybakery.shop/news#homepage-open</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0900</pubDate>
+      <description>인스타그램과 지도 앱에 흩어져 있던 가게 이야기와 메뉴, 사진을 한곳에 모았어요. 메뉴와 가격, 영업시간과 오시는 길, 케이크 예약과 답례품 주문 방법을 dearmybakery.shop에서 확인할 수 있어요. 궁금한 점은 자주 묻는 질문에 먼저 정리해 두었어요. 없는 내용은 카카오톡 채널이나 전화로 편하게 물어봐 주세요.</description>
+    </item>
+  </channel>
+</rss>

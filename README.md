@@ -1,7 +1,7 @@
 # 디어 마이 베이커리 홈페이지
 
 일산 식사동 디어 마이 베이커리(@dear_my_bakery)의 홈페이지입니다.
-주소는 https://dearmybakery.pages.dev 이고, 이 저장소의 `main`에 올리면 Cloudflare Pages가 1~2분 안에 자동으로 다시 배포합니다.
+주소는 https://dearmybakery.shop 이고, 이 저장소의 `main`에 올리면 Cloudflare Pages가 1~2분 안에 자동으로 다시 배포합니다.
 
 ## 무엇이 들어 있나요
 
@@ -34,7 +34,7 @@
 표(테이블)는 첫 요청 때 자동으로 만들어지므로 따로 할 일은 없습니다.
 
 ### 2. 관리자 비밀번호 만들기
-`https://dearmybakery.pages.dev/admin`에 들어가면 처음 한 번 비밀번호를 만드는 화면이 나옵니다.
+`https://dearmybakery.shop/admin`에 들어가면 처음 한 번 비밀번호를 만드는 화면이 나옵니다.
 **저장소를 연결한 뒤 바로 만들어 주세요.** 비밀번호를 만들기 전에는 손님 예약도 받지 않습니다.
 
 비밀번호를 잊었다면 Cloudflare D1 콘솔에서 아래 한 줄을 실행하고 `/admin`에서 다시 만듭니다.
