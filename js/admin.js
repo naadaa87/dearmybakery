@@ -70,7 +70,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
   };
 
-  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: location.hash === '#inquiries' ? 'inq' : 'list', date: 'all', status: 'active', q: '', inq: [], inqFilter: 'new', notify: null };
+  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: location.hash === '#inquiries' ? 'inq' : location.hash === '#kpi' ? 'kpi' : 'list', date: 'all', status: 'active', q: '', inq: [], inqFilter: 'new', notify: null };
 
   const api = async (method, path, body) => {
     let res;
@@ -154,6 +154,7 @@
       if (res.code !== 'unauthorized' && !quiet) toast(res.message || '불러오지 못했어요.');
       return false;
     }
+    try { if (localStorage.getItem('dmb-staff') === null) localStorage.setItem('dmb-staff', '1'); } catch (e) { /* 무시 */ }
     const before = S.rows.length;
     const inqBefore = S.inq.length;
     Object.assign(S, { cfg: res.config, rows: res.reservations, times: res.times, today: res.today, phase: res.phase, tel: res.tel, inq: res.inquiries || [], notify: res.notify || null });
@@ -183,7 +184,7 @@
       tile('예약 금액', won(sum(rows, r => r.amount)), `결제 완료 ${rows.filter(r => r.paid).length}건`));
 
     const newInq = S.inq.filter(q => q.status === 'new').length;
-    const tabs = [['list', '예약 목록'], ['inq', '문의', newInq], ['dates', '날짜별 현황'], ['settings', '설정']];
+    const tabs = [['list', '예약 목록'], ['inq', '문의', newInq], ['dates', '날짜별 현황'], ['kpi', 'KPI'], ['settings', '설정']];
     const tabBar = h('div', { class: 'a-tabs', role: 'tablist' }, tabs.map(([id, label, badge]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', class: S.tab === id ? 'is-on' : '', onclick: () => { S.tab = id; viewDash(); } },
         label, badge ? h('span', { class: 'a-badge', 'aria-label': `확인 전 ${badge}건` }, badge) : null)));
@@ -194,7 +195,7 @@
         h('p', { class: 'a-sub' }, `사전예약 ${md(S.cfg.reserveStart)} – ${md(S.cfg.reserveEnd)} · 픽업 ${md(S.cfg.pickupStart)} – ${md(S.cfg.pickupEnd)}`)),
       h('span', { class: 'a-phase is-' + S.phase }, PHASE[S.phase]));
 
-    const body = S.tab === 'list' ? tabList() : S.tab === 'inq' ? tabInquiries() : S.tab === 'dates' ? tabDates() : tabSettings();
+    const body = S.tab === 'list' ? tabList() : S.tab === 'inq' ? tabInquiries() : S.tab === 'dates' ? tabDates() : S.tab === 'kpi' ? tabKpi() : tabSettings();
     const y = window.scrollY;
     app.replaceChildren(head, tiles, tabBar, body);
     window.scrollTo(0, y);
@@ -374,6 +375,297 @@
           h('span', null, ` ${stamp(l.at)} · ${MAIL_KIND[l.kind] || l.kind}`),
           (l.results || []).filter(r => !r.ok).map(r => h('small', null, `${r.to}: ${mailReason(r.code)}`)),
           !(l.results || []).length && !l.ok && h('small', null, mailError(l.error)))))) : null);
+  };
+
+  /* ----- KPI (홈페이지 성과) ----- */
+  const K = { preset: '7', from: '', to: '', data: null, metric: 'visitors', busy: false, err: '' };
+  const num = n => Number(n || 0).toLocaleString('ko-KR');
+  const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+  const SRC_LABEL = { naver: '네이버 검색', navermap: '네이버 지도', google: '구글 검색', googlemap: '구글 지도', kakao: '카카오톡', kakaomap: '카카오맵', daum: '다음', instagram: '인스타그램', threads: '스레드', facebook: '페이스북', youtube: '유튜브', daangn: '당근', bing: '빙', ai: 'AI 검색 (ChatGPT 등)', direct: '주소 입력·즐겨찾기', etc: '그 밖의 사이트' };
+  const PAGE_LABEL = { '/': '메인', '/xmas': '크리스마스 예약', '/menu': '메뉴', '/order': '케이크·답례품', '/story': '이야기', '/visit': '오시는 길', '/faq': '자주 묻는 질문', '/news': '소식', '/privacy': '개인정보처리방침', other: '그 밖의 주소' };
+  const LANG_NAME = { en: 'English', zh: '中文', ja: '日本語' };
+  const SUB_NAME = { '': '홈', menu: '메뉴', visit: '오시는 길', xmas: '크리스마스' };
+  const pageLabel = p => {
+    if (PAGE_LABEL[p]) return PAGE_LABEL[p];
+    const m = p.match(/^\/(en|zh|ja)\/(.*)$/);
+    return m ? `${LANG_NAME[m[1]]} ${SUB_NAME[m[2]] || m[2]}` : p;
+  };
+  const DEV_LABEL = { mobile: '휴대폰', desktop: '컴퓨터', tablet: '태블릿' };
+  const ACT_LABEL = { tel: '전화 걸기', kakao: '카카오톡 문의', insta: '인스타그램 열기', map_naver: '네이버 지도 열기', map_kakao: '카카오맵 열기', map_google: '구글 지도 열기', share: '공유하기', copy_msg: '문의 메시지 복사', inquiry: '홈페이지로 문의 보내기', lookup: '예약 조회', cancel: '손님이 직접 취소', paid_claim: '입금했어요 누름', lang: '언어 바꾸기', sound: '영상 소리 켜기·끄기', xmas_date: '메인에서 픽업 날짜 누름' };
+  const FUNNEL_LABEL = { visit: '홈페이지 방문', xmas: '예약 페이지 봄', pick: '픽업 날짜 고름', form: '이름·연락처 적기 시작', submit: '예약 신청 버튼 누름', reserved: '예약 접수', claimed: '입금했어요 누름', paid: '입금 확인', done: '픽업 완료' };
+  const METRICS = [
+    ['visitors', '방문자', n => `${num(n)}명`],
+    ['pageviews', '페이지뷰', n => `${num(n)}회`],
+    ['reservations', '예약 신청', n => `${num(n)}건`],
+    ['cakes', '케이크', n => `${num(n)}개`],
+    ['amount', '예약 금액', won],
+    ['inquiries', '문의', n => `${num(n)}건`],
+    ['contacts', '전화·카톡', n => `${num(n)}번`],
+  ];
+
+  const kpiRange = preset => {
+    const t = S.today;
+    if (preset === 'today') return [t, t];
+    if (preset === 'yday') return [addDays(t, -1), addDays(t, -1)];
+    if (preset === '30') return [addDays(t, -29), t];
+    if (preset === 'event') return [S.cfg.reserveStart < t ? S.cfg.reserveStart : t, S.cfg.pickupEnd < t ? S.cfg.pickupEnd : t];
+    if (preset === 'custom') return [K.from || addDays(t, -6), K.to || t];
+    return [addDays(t, -6), t];
+  };
+  const loadKpi = async () => {
+    const [from, to] = kpiRange(K.preset);
+    K.from = from; K.to = to; K.busy = true; K.err = '';
+    if (S.tab === 'kpi') viewDash();
+    const res = await api('GET', `/api/admin/kpi?from=${from}&to=${to}`);
+    K.busy = false;
+    if (res.ok) K.data = res; else K.err = res.message || 'KPI를 불러오지 못했어요.';
+    if (S.tab === 'kpi') viewDash();
+  };
+
+  /* 막대 크기·위치는 화면 보안 설정(CSP) 때문에 style 속성 대신 CSS 변수로 넣어요 */
+  const vars = (el, o) => { for (const [k, v] of Object.entries(o)) el.style.setProperty(k, v); return el; };
+  /* 0은 막대를 그리지 않고, 아주 작은 값도 보이게 2px은 남겨요 */
+  const barW = r => (r > 0 ? `max(2px, ${Math.min(1, r) * 100}%)` : '0px');
+  /* 막대에 마우스를 올리거나 키보드로 고르면 값이 보이는 말풍선 */
+  const tipEl = h('div', { class: 'a-tip', role: 'tooltip', hidden: true });
+  document.body.append(tipEl);
+  const showTip = (el, text) => {
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = tipEl.offsetWidth;
+    const x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    const y = r.top + window.scrollY - tipEl.offsetHeight - 8;
+    vars(tipEl, { left: `${x + window.scrollX}px`, top: `${Math.max(window.scrollY + 4, y)}px` });
+  };
+  const hideTip = () => { tipEl.hidden = true; };
+  const tipOn = (el, text) => {
+    el.setAttribute('aria-label', text.replace(/\n/g, ' · '));
+    el.addEventListener('pointerenter', () => showTip(el, text));
+    el.addEventListener('focus', () => showTip(el, text));
+    el.addEventListener('pointerleave', hideTip);
+    el.addEventListener('blur', hideTip);
+    return el;
+  };
+  const niceMax = v => {
+    if (v <= 4) return Math.max(1, v);
+    const p = 10 ** Math.floor(Math.log10(v));
+    const steps = [1, 2, 2.5, 5, 10];
+    for (const s of steps) if (v <= s * p) return s * p;
+    return 10 * p;
+  };
+  const compact = n => (n >= 1e8 ? `${Math.round(n / 1e7) / 10}억` : n >= 1e4 ? `${Math.round(n / 1e3) / 10}만` : num(n));
+
+  /* 세로 막대 (날마다·시간대) — 한 화면에 한 가지 숫자만 */
+  const columns = ({ items, fmt, label, peak, xLabel }) => {
+    const max = Math.max(0, ...items.map(i => i.v));
+    const top = niceMax(max);
+    if (!max) return h('p', { class: 'a-kpi-empty' }, '이 기간에는 아직 숫자가 없어요.');
+    const plot = h('div', { class: 'a-cols-plot' });
+    /* 눈금은 0·가운데·위 (가운데가 정수가 아니면 0과 위만) */
+    (Number.isInteger(top / 2) ? [0, 0.5, 1] : [0, 1]).forEach(f => plot.append(vars(h('span', { class: 'a-grid-line', 'aria-hidden': 'true' }, h('em', null, compact(top * f))), { '--y': `${f * 100}%` })));
+    const bars = h('div', { class: 'a-cols-bars' });
+    const peakIdx = peak ? items.findIndex(i => i.v === max && max > 0) : -1;
+    items.forEach((it, i) => {
+      const bar = h('button', { type: 'button', class: 'a-col' + (peak ? (i === peakIdx ? ' is-peak' : ' is-soft') : '') });
+      vars(bar, { '--h': `${top ? (it.v / top) * 100 : 0}%` });
+      tipOn(bar, `${it.v ? fmt(it.v) : fmt(0)}\n${label(it)}`);
+      if (it.v === max && max > 0 && i === (peak ? peakIdx : items.map(x => x.v).lastIndexOf(max))) bar.append(h('span', { class: 'a-col-val' }, fmt(it.v)));
+      bars.append(bar);
+    });
+    plot.append(bars);
+    const axis = h('div', { class: 'a-cols-x', 'aria-hidden': 'true' }, items.map((it, i) => { const t = xLabel(it, i, items.length); return h('span', null, t && h('em', null, t)); }));
+    return vars(h('div', { class: 'a-cols' }, plot, axis), { '--n': items.length });
+  };
+
+  /* 가로 막대 순위 (경로·페이지·행동 등) — 한 가지 색, 큰 것부터 */
+  const hbars = (rows, { total, unit = '', limit = 10, empty = '아직 모인 숫자가 없어요.' } = {}) => {
+    const list = rows.filter(r => r.count > 0).slice(0, limit);
+    if (!list.length) return h('p', { class: 'a-kpi-empty' }, empty);
+    const max = list[0].count;
+    return h('ol', { class: 'a-hbars' }, list.map(r => {
+      const share = total ? ` · ${pct(r.count, total)}%` : '';
+      const bar = vars(h('span', { class: 'a-hbar' }), { '--w': barW(r.count / max) });
+      return h('li', null, h('span', { class: 'a-hbar-name' }, r.label), h('span', { class: 'a-hbar-track' }, bar), h('b', { class: 'a-hbar-val' }, `${num(r.count)}${unit}`, h('small', null, share)));
+    }));
+  };
+
+  /* 앞 기간과 비교: 위로 가면 좋은 숫자들이라 ▲는 초록, ▼는 빨강 (화살표와 글자로도 알 수 있게) */
+  const deltaEl = (cur, prev, prevName, fmt = num, points = false) => {
+    if (!prev && !cur) return h('small', { class: 'a-delta' }, `${prevName}에도 없었어요`);
+    if (!prev) return h('small', { class: 'a-delta is-up' }, `▲ ${prevName}에는 없었어요`);
+    const d = points ? Math.round((cur - prev) * 10) / 10 : Math.round(((cur - prev) / prev) * 100);
+    if (d === 0) return h('small', { class: 'a-delta' }, `${prevName}과 같아요 (${fmt(prev)})`);
+    if (!points && d > 300) return h('small', { class: 'a-delta is-up' }, `▲ 크게 늘었어요 · ${prevName} ${fmt(prev)}`);
+    return h('small', { class: 'a-delta ' + (d > 0 ? 'is-up' : 'is-down') }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${points ? '%p' : '%'} · ${prevName} ${fmt(prev)}`);
+  };
+
+  const kpiCard = (title, sub, ...kids) => h('section', { class: 'a-kcard' }, h('h2', null, title), sub && h('p', { class: 'a-kcard-sub' }, sub), ...kids);
+
+  const kpiCsv = () => {
+    const d = K.data;
+    if (!d) return;
+    const cell = v => `"${String(v === null || v === undefined ? '' : v).replace(/"/g, '""')}"`;
+    const head = ['날짜', '방문자', '페이지뷰', '방문 횟수', '예약 신청', '케이크', '예약 금액', '문의', '전화·카톡'];
+    const lines = d.series.map(r => [r.day, r.visitors, r.pageviews, r.sessions, r.reservations, r.cakes, r.amount, r.inquiries, r.contacts].map(cell).join(','));
+    const blob = new Blob(['﻿' + [head.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `디어마이베이커리_KPI_${d.from}_${d.to}.csv` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  const staffOn = () => { try { return localStorage.getItem('dmb-staff') === '1'; } catch (e) { return false; } };
+
+  const tabKpi = () => {
+    if (!K.data && !K.busy && !K.err) { loadKpi(); }
+    const d = K.data;
+    const presets = [['today', '오늘'], ['yday', '어제'], ['7', '최근 7일'], ['30', '최근 30일'], ['event', '예약 기간'], ['custom', '직접 고르기']];
+    const fromIn = h('input', { type: 'date', value: K.from, max: S.today, 'aria-label': '시작 날짜' });
+    const toIn = h('input', { type: 'date', value: K.to, max: S.today, 'aria-label': '끝 날짜' });
+    const custom = h('form', { class: 'a-kpi-custom', hidden: K.preset !== 'custom', onsubmit: ev => { ev.preventDefault(); K.from = fromIn.value; K.to = toIn.value; if (K.from > K.to) [K.from, K.to] = [K.to, K.from]; loadKpi(); } },
+      fromIn, h('span', null, '~'), toIn, h('button', { class: 'a-btn small', type: 'submit' }, '보기'));
+    const filters = h('div', { class: 'a-kpi-filters' },
+      h('div', { class: 'a-chips', role: 'group', 'aria-label': '기간' }, presets.map(([v, label]) =>
+        h('button', { type: 'button', class: K.preset === v ? 'is-on' : '', 'aria-pressed': K.preset === v ? 'true' : 'false', onclick: () => { K.preset = v; if (v === 'custom') { [K.from, K.to] = kpiRange('7'); viewDash(); } else loadKpi(); } }, label))),
+      custom,
+      h('div', { class: 'a-kpi-btns' },
+        h('button', { class: 'a-btn ghost small', type: 'button', onclick: loadKpi }, '새로고침'),
+        h('button', { class: 'a-btn ghost small', type: 'button', disabled: !d, onclick: kpiCsv }, '엑셀용 파일 저장')));
+
+    const head = h('div', { class: 'a-kpi-head' },
+      h('p', { class: 'a-sub' }, d ? `${longDate(d.from)}${d.from !== d.to ? ` ~ ${longDate(d.to)}` : ''} · ${d.days}일` : '불러오는 중이에요…',
+        d && d.since ? ` · 방문 통계는 ${longDate(d.since)}부터 모였어요` : d ? ' · 방문 통계는 이제 막 모으기 시작했어요' : ''),
+      K.err && h('p', { class: 'a-err' }, K.err));
+
+    if (!d) return h('section', { class: 'a-panel a-kpi' + (K.busy ? ' is-busy' : '') }, filters, head);
+
+    const s = d.summary;
+    const p = d.prev;
+    const prevName = d.days === 1 ? (K.preset === 'today' ? '어제' : '전날') : `앞 ${d.days}일`;
+    const tile = (label, value, cur, prev, note, fmt, points) => h('div', { class: 'a-ktile' }, h('span', null, label), h('b', null, value), deltaEl(cur, prev, prevName, fmt, points), note && h('small', { class: 'a-ktile-note' }, note));
+    const conv = pct(s.reservations, s.xmasVisitors);
+    const convPrev = pct(p.reservations, p.xmasVisitors);
+    const tiles = h('div', { class: 'a-ktiles' },
+      tile('방문자', `${num(s.visitors)}명`, s.visitors, p.visitors, `처음 온 분 ${num(s.newVisitors)}명`, n => `${num(n)}명`),
+      tile('페이지뷰', `${num(s.pageviews)}회`, s.pageviews, p.pageviews, s.visitors ? `한 분이 평균 ${Math.round((s.pageviews / s.visitors) * 10) / 10}쪽` : '', n => `${num(n)}회`),
+      tile('예약 신청', `${num(s.reservations)}건`, s.reservations, p.reservations, `케이크 ${num(s.cakes)}개 (취소 뺀 수)`, n => `${num(n)}건`),
+      tile('예약 금액', won(s.amount), s.amount, p.amount, '취소한 예약은 빼고 더해요', won),
+      tile('예약 전환율', `${conv}%`, conv, convPrev, `예약 페이지 방문자 ${num(s.xmasVisitors)}명 중`, n => `${n}%`, true),
+      tile('홈페이지 문의', `${num(s.inquiries)}건`, s.inquiries, p.inquiries, '주문 문의 페이지에서 보낸 문의', n => `${num(n)}건`),
+      tile('전화·카톡 연결', `${num(s.contacts)}번`, s.contacts, p.contacts, `지도 열기 ${num(s.mapClicks)}번`, n => `${num(n)}번`),
+      tile('예약 조회', `${num(s.lookups)}번`, s.lookups, p.lookups, '손님이 내 예약을 확인한 횟수', n => `${num(n)}번`));
+
+    /* 날마다 */
+    let trend = null;
+    if (d.days > 1) {
+      const m = METRICS.find(x => x[0] === K.metric) || METRICS[0];
+      const table = h('details', { class: 'a-kpi-table' }, h('summary', null, '표로 보기'),
+        h('div', { class: 'a-scroll' }, h('table', { class: 'a-ktable' },
+          h('thead', null, h('tr', null, ['날짜', ...METRICS.map(x => x[1])].map(t => h('th', { scope: 'col' }, t)))),
+          h('tbody', null, d.series.slice().reverse().map(r => h('tr', null, h('th', { scope: 'row' }, md(r.day)), METRICS.map(x => h('td', null, x[2](r[x[0]])))))))));
+      trend = kpiCard('날마다 보기', '보고 싶은 숫자를 골라 주세요. 막대에 손가락이나 마우스를 올리면 그날 숫자가 보여요.',
+        h('div', { class: 'a-chips', role: 'group', 'aria-label': '보여 줄 숫자' }, METRICS.map(([k, label]) =>
+          h('button', { type: 'button', class: K.metric === k ? 'is-on' : '', 'aria-pressed': K.metric === k ? 'true' : 'false', onclick: () => { K.metric = k; viewDash(); } }, label))),
+        columns({
+          items: d.series.map(r => ({ v: r[m[0]], day: r.day })),
+          fmt: m[2],
+          label: it => `${longDate(it.day)} ${m[1]}`,
+          /* 날짜 글자는 처음·끝과 일주일(긴 기간은 2주·한 달)마다만 — 끝 글자와 겹치면 빼요 */
+          xLabel: (it, i, n) => {
+            const step = n <= 10 ? 1 : n <= 45 ? 7 : n <= 120 ? 14 : 30;
+            const show = i === 0 || i === n - 1 || (i % step === 0 && n - 1 - i >= Math.max(2, step / 2));
+            return show ? md(it.day).replace(/\(.\)/, '') : '';
+          },
+        }),
+        table);
+    }
+
+    /* 예약까지 가는 길 */
+    const steps = d.funnel.filter(f => d.ops.transfer || f.key !== 'claimed');
+    const groupRows = list => {
+      const max = Math.max(1, ...list.map(f => f.count));
+      return list.map((f, i) => {
+        const prevStep = i ? list[i - 1] : null;
+        const rate = prevStep ? (prevStep.count ? `${pct(f.count, prevStep.count)}%` : '–') : '';
+        const label = f.key === 'paid' && !d.ops.transfer ? '결제 완료' : FUNNEL_LABEL[f.key];
+        return h('li', null,
+          h('span', { class: 'a-fn-name' }, label),
+          h('span', { class: 'a-hbar-track' }, vars(h('span', { class: 'a-hbar' }), { '--w': barW(f.count / max) })),
+          h('b', { class: 'a-hbar-val' }, `${num(f.count)}${f.unit === 'people' ? '명' : '건'}`, rate && h('small', null, ` · 앞 단계의 ${rate}`)));
+      });
+    };
+    const funnel = kpiCard('예약까지 가는 길', '어느 단계에서 손님이 많이 멈추는지 보여 줘요. 위 다섯 단계는 사람 수(같은 날 같은 사람은 한 번), 아래는 예약 건수예요.',
+      h('h3', { class: 'a-fn-h' }, '홈페이지에서'),
+      h('ol', { class: 'a-hbars a-funnel' }, groupRows(steps.filter(f => f.unit === 'people'))),
+      h('h3', { class: 'a-fn-h' }, '예약한 뒤'),
+      h('ol', { class: 'a-hbars a-funnel' }, groupRows(steps.filter(f => f.unit === 'orders'))));
+
+    /* 경로·페이지·기기·언어·시간대·행동 */
+    const sesTotal = d.sources.reduce((a, r) => a + r.count, 0);
+    const pvTotal = d.pages.reduce((a, r) => a + r.count, 0);
+    const langs = {};
+    d.pages.forEach(r => { const m2 = r.path.match(/^\/(en|zh|ja)\//); const k = m2 ? m2[1] : 'ko'; langs[k] = (langs[k] || 0) + r.count; });
+    const langRows = Object.entries(langs).map(([k, c]) => ({ label: k === 'ko' ? '한국어' : LANG_NAME[k], count: c })).sort((a, b) => b.count - a.count);
+    const devTotal = d.devices.reduce((a, r) => a + r.count, 0);
+    const peakHour = d.hours.indexOf(Math.max(...d.hours));
+    const hourName = i => `${i < 12 ? '오전' : '오후'} ${i % 12 || 12}시`;
+    const actions = d.actions.filter(r => ACT_LABEL[r.key]).map(r => ({ label: ACT_LABEL[r.key], count: r.count }));
+
+    const grid = h('div', { class: 'a-kgrid' },
+      kpiCard('어디서 들어왔나요', `방문 ${num(sesTotal)}번 기준. 네이버 지도·카카오맵에서 홈페이지를 눌러 온 분도 따로 보여요.`,
+        hbars(d.sources.map(r => ({ label: SRC_LABEL[r.key] || r.key, count: r.count })), { total: sesTotal, unit: '번' })),
+      kpiCard('많이 본 페이지', `페이지뷰 ${num(pvTotal)}회 기준`,
+        hbars(d.pages.map(r => ({ label: pageLabel(r.path), count: r.count })), { total: pvTotal, unit: '회' })),
+      kpiCard('몇 시에 많이 보나요', d.hours.some(Boolean) ? `가장 많이 본 시간은 ${hourName(peakHour)}대예요. 한국 시간 기준.` : '한국 시간 기준',
+        d.hours.some(Boolean) ? columns({ items: d.hours.map((v, i) => ({ v, i })), fmt: n => `${num(n)}회`, label: it => `${hourName(it.i)}대 페이지뷰`, peak: true, xLabel: (it, i) => (i % 6 === 0 ? `${i}시` : '') }) : h('p', { class: 'a-kpi-empty' }, '아직 모인 숫자가 없어요.')),
+      kpiCard('손님이 누른 것', '전화·카톡·지도처럼 가게로 이어지는 행동이에요.',
+        hbars(actions, { unit: '번', limit: 15 })),
+      kpiCard('어떤 기기로 보나요', `방문 ${num(devTotal)}번 기준`,
+        hbars(d.devices.map(r => ({ label: DEV_LABEL[r.key] || r.key, count: r.count })), { total: devTotal, unit: '번' })),
+      kpiCard('어느 언어 페이지를 보나요', '페이지뷰 기준. 외국어 페이지는 English·中文·日本語예요.',
+        hbars(langRows, { total: pvTotal, unit: '회' })));
+
+    /* 크리스마스 예약 운영 — 기간과 상관없이 행사 전체 */
+    const o = d.ops;
+    const optile = (label, value, note, warn) => h('div', { class: 'a-ktile' + (warn ? ' is-warn' : '') }, h('span', null, label), h('b', null, value), note && h('small', { class: 'a-ktile-note' }, note));
+    const capRows = o.capacity.map(c => {
+      const full = c.limit > 0 && c.qty >= c.limit;
+      const ratio = c.limit > 0 ? Math.min(1, c.qty / c.limit) : 0;
+      return h('li', { class: c.closed ? 'is-closed' : '' },
+        h('span', { class: 'a-hbar-name' }, md(c.day), c.day === S.today && h('span', { class: 'a-tag is-today' }, '오늘')),
+        h('span', { class: 'a-hbar-track is-meter' }, vars(h('span', { class: 'a-hbar' }), { '--w': barW(ratio) })),
+        h('b', { class: 'a-hbar-val' }, c.closed ? '쉬는 날' : c.limit > 0 ? `${num(c.qty)} / ${num(c.limit)}개` : `${num(c.qty)}개`,
+          h('small', null, c.closed ? '' : c.limit > 0 ? (full ? ' · 마감' : ` · ${Math.round(ratio * 100)}%`) : ' · 한도 없음')));
+    });
+    const ops = kpiCard('크리스마스 예약 운영', '고른 기간과 상관없이 행사 전체 숫자예요. 전화로 받아 직접 넣은 예약도 함께 셉니다.',
+      h('div', { class: 'a-ktiles is-ops' },
+        optile('진행 중인 예약', `${num(o.live)}건`, `케이크 ${num(o.cakes)}개 · ${won(o.amount)}`),
+        o.transfer && optile('입금 확인할 것', `${num(o.claimWait)}건`, '손님이 입금했다고 알린 예약', o.claimWait > 0),
+        o.transfer && optile('입금 기한 지남', `${num(o.overdue)}건`, `입금 전 예약 ${num(o.waitPay)}건 중`, o.overdue > 0),
+        optile('취소율', `${pct(o.cancelled, o.total)}%`, `${num(o.total)}건 중 ${num(o.cancelled)}건 취소`),
+        optile('한 번에 평균', `${Math.round(o.avgQty * 10) / 10}개`, '예약 한 건의 케이크 수'),
+        optile('예약~픽업 평균', `${Math.round(o.avgLead * 10) / 10}일`, '예약하고 며칠 뒤에 찾아가는지')),
+      h('div', { class: 'a-kgrid is-ops' },
+        h('div', null, h('h3', { class: 'a-fn-h' }, '픽업 날짜별 예약률'), h('ol', { class: 'a-hbars a-meter' }, capRows)),
+        h('div', null, h('h3', { class: 'a-fn-h' }, '많이 고른 픽업 시간'),
+          hbars(o.times.map(t => ({ label: longTime(t.time), count: t.qty })), { unit: '개', limit: 6, empty: '아직 예약이 없어요.' }))));
+
+    const help = h('details', { class: 'a-kpi-help' }, h('summary', null, '숫자는 이렇게 셉니다'),
+      h('ul', null,
+        h('li', null, '방문자: 같은 기기는 하루에 한 번만 세요. 여러 날을 고르면 기간 안에서 한 번만 셉니다.'),
+        h('li', null, '페이지뷰: 페이지를 연 횟수예요. 같은 페이지를 다시 열어도 셉니다.'),
+        h('li', null, '방문 횟수: 브라우저를 새로 열어 들어온 횟수예요. 들어온 경로와 기기는 이것으로 셉니다.'),
+        h('li', null, '예약 전환율: 홈페이지로 들어온 예약 신청 건수 ÷ 예약 페이지를 본 방문자 수예요.'),
+        h('li', null, '앞 기간과 비교: 고른 기간 바로 앞의 같은 길이 기간과 견줘요. 최근 7일이면 그 앞 7일이에요.'),
+        h('li', null, '검색 로봇과 이 관리자 화면에 로그인한 기기는 세지 않아요. 이름·연락처는 통계에 쓰지 않아요.')),
+      h('label', { class: 'a-check is-box' }, h('input', { type: 'checkbox', checked: staffOn(), onchange: ev => {
+        try { localStorage.setItem('dmb-staff', ev.target.checked ? '1' : '0'); } catch (e) { /* 무시 */ }
+        toast(ev.target.checked ? '이 기기에서 본 홈페이지는 이제 통계에서 빠져요.' : '이 기기에서 본 홈페이지도 이제 통계에 들어가요.');
+      } }), '이 기기에서 본 홈페이지는 통계에서 빼기 (사장님·직원 기기는 켜 두세요)'));
+
+    return h('section', { class: 'a-panel a-kpi' + (K.busy ? ' is-busy' : '') }, filters, head, tiles, trend, funnel, grid, ops, help);
   };
 
   const exportCsv = list => {

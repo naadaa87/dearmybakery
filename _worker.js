@@ -252,6 +252,9 @@ function ensureSchema(db) {
           updated_at INTEGER NOT NULL
         )`),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_inquiries_created ON inquiries (created_at)'),
+        /* 방문 통계: 날짜별 숫자 모음과, 같은 방문자를 하루 한 번만 세기 위한 무작위 번호 */
+        db.prepare('CREATE TABLE IF NOT EXISTS stats_daily (day TEXT NOT NULL, k TEXT NOT NULL, v INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))'),
+        db.prepare('CREATE TABLE IF NOT EXISTS stats_uniq (day TEXT NOT NULL, tag TEXT NOT NULL, vid TEXT NOT NULL, PRIMARY KEY (day, tag, vid))'),
       ])
       .catch((e) => {
         schemaReady = null;
@@ -600,6 +603,297 @@ const notify = (ctx, env, db, kind, mail) => {
   return job;
 };
 
+/* ---------- 방문 통계 (관리자 KPI) ----------
+   홈페이지(main.js)가 페이지를 열 때와 버튼을 누를 때 /api/t 로 짧게 알려 주면, 날짜별 숫자만 모아 둡니다.
+   이름·연락처·IP는 저장하지 않아요. 같은 방문자를 하루 한 번만 세려고 기기에 만든 무작위 번호(vid)만 남기고, 180일 뒤 지웁니다.
+   예약·문의 저장 공간(D1)을 같이 쓰므로, 하루 기록 수에 상한을 두고 같은 곳에서 너무 자주 오면 조용히 버려요. */
+const STATS_DAY_CAP = 30000; // 하루에 기록하는 통계 이벤트 상한
+const STATS_KEEP_DAYS = 180; // 방문자 번호 보관 기간
+const TRACK_PAGES = ['/', '/xmas', '/menu', '/order', '/story', '/visit', '/faq', '/news', '/privacy'];
+for (const l of ['en', 'zh', 'ja']) TRACK_PAGES.push(`/${l}/`, `/${l}/menu`, `/${l}/visit`, `/${l}/xmas`);
+const XMAS_PAGES = ['/xmas', '/en/xmas', '/zh/xmas', '/ja/xmas'];
+/* 손님 행동 이벤트 (main.js·xmas.js가 보내는 이름) → 깔때기에 쓰는 이벤트는 방문자 수로도 셉니다 */
+const TRACK_EVENTS = ['tel', 'kakao', 'insta', 'map_naver', 'map_kakao', 'map_google', 'share', 'copy_msg', 'lang', 'sound', 'xmas_date', 'pick', 'form', 'submit'];
+const FUNNEL_TAGS = { xmas_date: 'pick', pick: 'pick', form: 'form', submit: 'submit' };
+const BOT_UA = /bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|httpclient|okhttp|java\/|go-http|axios|node-fetch|facebookexternalhit|kakaotalk-scrap|yeti|daumoa|petalbot|semrush|ahrefs|bytespider/i;
+
+const normPath = (p) => {
+  let s = String(p || '').split(/[?#]/)[0].slice(0, 80).replace(/\.html$/, '').replace(/\/index$/, '/');
+  if (/^\/(en|zh|ja)$/.test(s)) s += '/';
+  if (s.length > 1 && !/^\/(en|zh|ja)\/$/.test(s)) s = s.replace(/\/+$/, '');
+  return TRACK_PAGES.includes(s) ? s : 'other';
+};
+const deviceOf = (ua) => (/iPad|Tablet|SM-T\d|Tab\b/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop');
+/* 어디서 들어왔는지: utm_source → 앱 안 브라우저 → 이전 페이지 주소 순서로 봅니다 */
+function sourceOf(ref, utm, ua, host) {
+  const u = String(utm || '').toLowerCase();
+  if (u) {
+    const map = [[/naver/, 'naver'], [/google/, 'google'], [/insta|^ig$/, 'instagram'], [/kakao|katalk/, 'kakao'], [/daum/, 'daum'], [/thread/, 'threads'], [/facebook|^fb$/, 'facebook'], [/youtube|^yt$/, 'youtube'], [/daangn|karrot|당근/, 'daangn'], [/bing/, 'bing']];
+    for (const [re, k] of map) if (re.test(u)) return k;
+    return 'etc';
+  }
+  if (/KAKAOTALK/i.test(ua)) return 'kakao';
+  if (/Instagram/i.test(ua)) return 'instagram';
+  if (/Barcelona|Threads/i.test(ua)) return 'threads';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'facebook';
+  let h = '';
+  let path = '';
+  try {
+    const r = new URL(ref);
+    h = r.hostname.toLowerCase();
+    path = r.pathname;
+  } catch {
+    h = '';
+  }
+  if (!h || h === host || h.endsWith('.' + host) || h.endsWith('dearmybakery.pages.dev')) {
+    if (/NAVER\(inapp|NAVER\//.test(ua)) return 'naver';
+    if (/DaumApps/i.test(ua)) return 'daum';
+    return 'direct';
+  }
+  if (/(^|\.)(map|pcmap|m\.map)\.naver\.com$|place\.naver\.com$/.test(h)) return 'navermap';
+  if (/(^|\.)naver\.(com|me)$/.test(h)) return 'naver';
+  if (/^(chatgpt\.com|chat\.openai\.com|.*perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|.*wrtn\.ai|.*genspark\.ai)$/.test(h)) return 'ai';
+  if (/(^|\.)google\.[a-z.]+$/.test(h) || h === 'maps.app.goo.gl') return /^\/maps/.test(path) || h.startsWith('maps.') ? 'googlemap' : 'google';
+  if (/(^|\.)map\.kakao\.com$|place\.map\.kakao\.com$|(^|\.)kko\.to$/.test(h)) return 'kakaomap';
+  if (/(^|\.)kakao\.com$/.test(h)) return 'kakao';
+  if (/(^|\.)daum\.net$/.test(h)) return 'daum';
+  if (/(^|\.)bing\.com$/.test(h)) return 'bing';
+  if (/(^|\.)instagram\.com$/.test(h)) return 'instagram';
+  if (/(^|\.)threads\.(net|com)$/.test(h)) return 'threads';
+  if (/(^|\.)facebook\.com$/.test(h)) return 'facebook';
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(h)) return 'youtube';
+  if (/(^|\.)daangn\.com$/.test(h)) return 'daangn';
+  return 'etc';
+}
+
+/* 같은 곳에서 너무 자주 오는 기록은 이 서버 조각 안에서만 간단히 걸러요 (저장 공간을 쓰지 않음) */
+const trackHits = new Map();
+const trackAllowed = (ip) => {
+  const now = Date.now();
+  const slot = Math.floor(now / 60000);
+  const cur = trackHits.get(ip);
+  if (!cur || cur.slot !== slot) {
+    if (trackHits.size > 5000) trackHits.clear();
+    trackHits.set(ip, { slot, n: 1 });
+    return true;
+  }
+  cur.n += 1;
+  return cur.n <= 60;
+};
+const kstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+/* 통계 기간의 날짜 목록 (예약 기간용 dateRange와 달리 1년까지) */
+const dayList = (from, to) => {
+  const out = [];
+  for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d);
+  return out;
+};
+const kstHour = (ms) => new Date(ms + 9 * 3600e3).getUTCHours();
+const bumpSql = 'INSERT INTO stats_daily (day, k, v) VALUES (?, ?, 1) ON CONFLICT(day, k) DO UPDATE SET v = v + 1';
+/* 서버에서 생기는 일(예약 조회·손님 취소·입금 알림·문의·예약)을 셉니다 */
+const bump = (ctx, db, key) => {
+  const job = db.prepare(bumpSql).bind(kstDay(Date.now()), key).run().catch((e) => console.error('bump', e));
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+  return job;
+};
+
+async function handleTrack(request, db, url, ip) {
+  const done = () => new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  const origin = request.headers.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).host !== url.host) return done();
+    } catch {
+      return done();
+    }
+  }
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return done();
+  const ua = request.headers.get('user-agent') || '';
+  if (!ua || BOT_UA.test(ua)) return done();
+  if (!trackAllowed(ip)) return done();
+  let b;
+  try {
+    const text = await request.text();
+    if (text.length > 2000) return done();
+    b = JSON.parse(text);
+  } catch {
+    return done();
+  }
+  if (!b || typeof b !== 'object') return done();
+  const vid = String(b.v || '');
+  if (!/^[a-f0-9]{16}$/.test(vid)) return done();
+  const now = Date.now();
+  const day = kstDay(now);
+  /* 하루 상한: 넘으면 더 기록하지 않아요 */
+  const cap = await db
+    .prepare("INSERT INTO stats_daily (day, k, v) VALUES (?, 'all', 1) ON CONFLICT(day, k) DO UPDATE SET v = v + 1 WHERE v < ?")
+    .bind(day, STATS_DAY_CAP)
+    .run();
+  if (!cap.meta.changes) return done();
+  const path = normPath(b.p);
+  const keys = [];
+  const uniq = [];
+  if (b.t === 'pv') {
+    keys.push('pv', 'pv:' + path, 'hr:' + String(kstHour(now)).padStart(2, '0'));
+    uniq.push('visit');
+    if (XMAS_PAGES.includes(path)) uniq.push('xmas');
+    if (b.n === 1) keys.push('new');
+    if (b.s === 1) {
+      const src = sourceOf(String(b.r || '').slice(0, 300), String(b.u || '').slice(0, 40), ua, url.host);
+      keys.push('ses', 'src:' + src, 'dev:' + deviceOf(ua));
+    }
+  } else if (b.t === 'ev' && TRACK_EVENTS.includes(b.e)) {
+    keys.push('ev:' + b.e);
+    if (FUNNEL_TAGS[b.e]) uniq.push(FUNNEL_TAGS[b.e]);
+  } else return done();
+  await db.batch([
+    ...keys.map((k) => db.prepare(bumpSql).bind(day, k)),
+    ...uniq.map((tag) => db.prepare('INSERT OR IGNORE INTO stats_uniq (day, tag, vid) VALUES (?, ?, ?)').bind(day, tag, vid)),
+  ]);
+  return done();
+}
+
+/* 관리자 KPI: 기간(from~to)과 바로 앞 같은 길이 기간의 숫자를 함께 돌려줍니다 */
+async function kpiReport(db, cfg, from, to) {
+  const days = dayList(from, to).length;
+  const prevTo = addDays(from, -1);
+  const prevFrom = addDays(from, -days);
+  const [daily, uniqDaily, uniqRange, uniqPrev, rsvAll, inqAll, firstDay] = await Promise.all([
+    db.prepare('SELECT day, k, v FROM stats_daily WHERE day BETWEEN ? AND ?').bind(prevFrom, to).all(),
+    db.prepare('SELECT day, tag, COUNT(*) AS n FROM stats_uniq WHERE day BETWEEN ? AND ? GROUP BY day, tag').bind(prevFrom, to).all(),
+    db.prepare('SELECT tag, COUNT(DISTINCT vid) AS n FROM stats_uniq WHERE day BETWEEN ? AND ? GROUP BY tag').bind(from, to).all(),
+    db.prepare('SELECT tag, COUNT(DISTINCT vid) AS n FROM stats_uniq WHERE day BETWEEN ? AND ? GROUP BY tag').bind(prevFrom, prevTo).all(),
+    db.prepare('SELECT id, pickup_date, pickup_time, qty, amount, status, paid, pay_claimed, source, created_at FROM reservations').all(),
+    db.prepare('SELECT id, kind, status, created_at FROM inquiries').all(),
+    db.prepare("SELECT MIN(day) AS d FROM stats_daily WHERE k = 'pv'").first(),
+  ]);
+  const inRange = (d, a, b) => d >= a && d <= b;
+  /* 한 번만 훑어서 날짜별로 묶어 둡니다 (CPU 시간을 아끼려고) */
+  const byDay = {};
+  for (const r of daily.results || []) (byDay[r.day] = byDay[r.day] || {})[r.k] = r.v;
+  const sumKeys = (a, b) => {
+    const out = {};
+    for (const [d, ks] of Object.entries(byDay)) if (inRange(d, a, b)) for (const [k, v] of Object.entries(ks)) out[k] = (out[k] || 0) + v;
+    return out;
+  };
+  const uniqMap = (rows) => Object.fromEntries((rows.results || []).map((r) => [r.tag, r.n]));
+  const rsv = (rsvAll.results || []).map((r) => ({ ...r, day: kstDay(r.created_at) }));
+  const inq = (inqAll.results || []).map((r) => ({ ...r, day: kstDay(r.created_at) }));
+  const period = (a, b, keys, uniq) => {
+    const rs = rsv.filter((r) => r.source === 'web' && inRange(r.day, a, b));
+    const live = rs.filter((r) => r.status !== 'cancelled');
+    return {
+      visitors: uniq.visit || 0,
+      pageviews: keys.pv || 0,
+      sessions: keys.ses || 0,
+      newVisitors: keys.new || 0,
+      xmasVisitors: uniq.xmas || 0,
+      reservations: rs.length,
+      liveReservations: live.length,
+      cakes: live.reduce((s, r) => s + r.qty, 0),
+      amount: live.reduce((s, r) => s + r.amount, 0),
+      inquiries: inq.filter((q) => inRange(q.day, a, b)).length,
+      lookups: keys['ev:lookup'] || 0,
+      contacts: (keys['ev:tel'] || 0) + (keys['ev:kakao'] || 0),
+      mapClicks: (keys['ev:map_naver'] || 0) + (keys['ev:map_kakao'] || 0) + (keys['ev:map_google'] || 0),
+    };
+  };
+  const cur = sumKeys(from, to);
+  const prev = sumKeys(prevFrom, prevTo);
+  const cu = uniqMap(uniqRange);
+  const pu = uniqMap(uniqPrev);
+  const pick = (prefix, src) => Object.entries(src).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => ({ key: k.slice(prefix.length), count: v })).sort((a, b) => b.count - a.count);
+
+  /* 날마다 */
+  const uniqByDay = {};
+  for (const r of uniqDaily.results || []) (uniqByDay[r.day] = uniqByDay[r.day] || {})[r.tag] = r.n;
+  const rsvByDay = {};
+  for (const r of rsv) if (r.source === 'web') (rsvByDay[r.day] = rsvByDay[r.day] || []).push(r);
+  const inqByDay = {};
+  for (const q of inq) inqByDay[q.day] = (inqByDay[q.day] || 0) + 1;
+  const series = dayList(from, to).map((d) => {
+    const k = byDay[d] || {};
+    const rs = rsvByDay[d] || [];
+    const live = rs.filter((r) => r.status !== 'cancelled');
+    return {
+      day: d,
+      visitors: (uniqByDay[d] || {}).visit || 0,
+      pageviews: k.pv || 0,
+      sessions: k.ses || 0,
+      reservations: rs.length,
+      cakes: live.reduce((s, r) => s + r.qty, 0),
+      amount: live.reduce((s, r) => s + r.amount, 0),
+      inquiries: inqByDay[d] || 0,
+      contacts: (k['ev:tel'] || 0) + (k['ev:kakao'] || 0),
+    };
+  });
+
+  /* 예약까지 가는 길: 앞쪽은 방문자 수, 뒤쪽은 예약 건수 */
+  const web = rsv.filter((r) => r.source === 'web' && inRange(r.day, from, to));
+  const funnel = [
+    { key: 'visit', count: cu.visit || 0, unit: 'people' },
+    { key: 'xmas', count: cu.xmas || 0, unit: 'people' },
+    { key: 'pick', count: cu.pick || 0, unit: 'people' },
+    { key: 'form', count: cu.form || 0, unit: 'people' },
+    { key: 'submit', count: cu.submit || 0, unit: 'people' },
+    { key: 'reserved', count: web.length, unit: 'orders' },
+    { key: 'claimed', count: web.filter((r) => r.pay_claimed || r.paid).length, unit: 'orders' },
+    { key: 'paid', count: web.filter((r) => r.paid).length, unit: 'orders' },
+    { key: 'done', count: web.filter((r) => r.status === 'done').length, unit: 'orders' },
+  ];
+
+  /* 예약 운영 (행사 전체) */
+  const now = Date.now();
+  const all = rsv;
+  const liveAll = all.filter((r) => r.status !== 'cancelled');
+  const reservedBy = {};
+  for (const r of liveAll) reservedBy[r.pickup_date] = (reservedBy[r.pickup_date] || 0) + r.qty;
+  const capacity = dateRange(cfg.pickupStart, cfg.pickupEnd).map((d) => ({ day: d, qty: reservedBy[d] || 0, limit: limitFor(cfg, d), closed: cfg.closedDates.includes(d) }));
+  const times = {};
+  for (const r of liveAll) times[r.pickup_time] = (times[r.pickup_time] || 0) + r.qty;
+  const transfer = cfg.payMode === 'transfer';
+  const open = liveAll.filter((r) => ['new', 'confirmed'].includes(r.status));
+  const leads = liveAll.map((r) => (Date.parse(r.pickup_date + 'T00:00:00+09:00') - Date.parse(kstDay(r.created_at) + 'T00:00:00+09:00')) / 86400e3);
+  const ops = {
+    total: all.length,
+    live: liveAll.length,
+    cakes: liveAll.reduce((s, r) => s + r.qty, 0),
+    amount: liveAll.reduce((s, r) => s + r.amount, 0),
+    cancelled: all.length - liveAll.length,
+    byStatus: Object.fromEntries(STATUSES.map((st) => [st, all.filter((r) => r.status === st).length])),
+    paid: liveAll.filter((r) => r.paid).length,
+    waitPay: transfer ? open.filter((r) => !r.paid && !r.pay_claimed).length : 0,
+    overdue: transfer ? open.filter((r) => !r.paid && !r.pay_claimed && r.created_at + cfg.payHours * 3600e3 < now).length : 0,
+    claimWait: transfer ? open.filter((r) => !r.paid && r.pay_claimed).length : 0,
+    manual: all.filter((r) => r.source === 'manual').length,
+    avgQty: liveAll.length ? liveAll.reduce((s, r) => s + r.qty, 0) / liveAll.length : 0,
+    avgLead: leads.length ? leads.reduce((s, v) => s + v, 0) / leads.length : 0,
+    times: Object.entries(times).map(([time, qty]) => ({ time, qty })).sort((a, b) => b.qty - a.qty || a.time.localeCompare(b.time)),
+    capacity,
+    transfer,
+  };
+
+  return {
+    ok: true,
+    from,
+    to,
+    days,
+    prevFrom,
+    prevTo,
+    since: (firstDay && firstDay.d) || '',
+    today: kstToday(),
+    summary: period(from, to, cur, cu),
+    prev: period(prevFrom, prevTo, prev, pu),
+    series,
+    funnel,
+    sources: pick('src:', cur),
+    pages: pick('pv:', cur).map((r) => ({ path: r.key, count: r.count })),
+    devices: pick('dev:', cur),
+    hours: Array.from({ length: 24 }, (_, i) => cur['hr:' + String(i).padStart(2, '0')] || 0),
+    actions: pick('ev:', cur),
+    ops,
+  };
+}
+
 /* ---------- 요청 처리 ---------- */
 async function readBody(request) {
   if (!(request.headers.get('content-type') || '').includes('application/json')) return null;
@@ -670,6 +964,13 @@ async function handleApi(request, env, url, ctx) {
   const db = env.DB;
   const ip = request.headers.get('cf-connecting-ip') || 'local';
 
+  /* 방문 통계는 페이지를 떠날 때도 보내져서 Origin이 없을 수 있어요. 따로 확인합니다 */
+  if (path === '/api/t' && method === 'POST') {
+    if (!db) return new Response(null, { status: 204 });
+    await ensureSchema(db);
+    return handleTrack(request, db, url, ip);
+  }
+
   if (method !== 'GET' && !sameOrigin(request, url)) return fail('bad_origin', '잘못된 요청이에요.', 403);
 
   /* 예약 저장소(D1)가 아직 연결되지 않은 상태 */
@@ -712,6 +1013,7 @@ async function handleApi(request, env, url, ctx) {
       .run();
     const id = res.meta.last_row_id;
     notify(ctx, env, db, 'inquiry', mailInquiry({ kind, name, phone, want_date: wantDate, want_time: wantTime, items, note, created_at: now }));
+    bump(ctx, db, 'ev:inquiry');
     return json({ ok: true, inquiry: { id, createdAt: now } });
   }
 
@@ -798,7 +1100,10 @@ async function handleApi(request, env, url, ctx) {
     const { results } = await db.prepare('SELECT * FROM reservations WHERE phone = ? ORDER BY pickup_date, pickup_time, id').bind(phone).all();
     const mine = (results || []).filter((r) => nameKey(r.name) === key);
 
-    if (path === '/api/xmas/lookup') return json({ ok: true, reservations: mine.map((r) => publicView(r, cfg, today)) });
+    if (path === '/api/xmas/lookup') {
+      bump(ctx, db, 'ev:lookup');
+      return json({ ok: true, reservations: mine.map((r) => publicView(r, cfg, today)) });
+    }
 
     const row = mine.find((r) => r.code === str(body.code, 12).toUpperCase());
     if (!row) return fail('not_found', '예약을 찾지 못했어요.', 404);
@@ -810,7 +1115,10 @@ async function handleApi(request, env, url, ctx) {
       const first = !row.paid && !row.pay_claimed;
       if (first) await db.prepare('UPDATE reservations SET pay_claimed = ?, updated_at = ? WHERE id = ?').bind(Date.now(), Date.now(), row.id).run();
       const updated = await db.prepare('SELECT * FROM reservations WHERE id = ?').bind(row.id).first();
-      if (first) notify(ctx, env, db, 'paid', mailPayClaim(updated));
+      if (first) {
+        notify(ctx, env, db, 'paid', mailPayClaim(updated));
+        bump(ctx, db, 'ev:paid_claim');
+      }
       return json({ ok: true, reservation: publicView(updated, cfg, today) });
     }
 
@@ -819,6 +1127,7 @@ async function handleApi(request, env, url, ctx) {
     await db.prepare("UPDATE reservations SET status = 'cancelled', admin_note = TRIM(admin_note || ' [손님이 직접 취소]'), updated_at = ? WHERE id = ?").bind(Date.now(), row.id).run();
     const updated = await db.prepare('SELECT * FROM reservations WHERE id = ?').bind(row.id).first();
     notify(ctx, env, db, 'cancel', mailCancel(updated));
+    bump(ctx, db, 'ev:cancel');
     return json({ ok: true, reservation: publicView(updated, cfg, today) });
   }
 
@@ -883,6 +1192,19 @@ async function handleApi(request, env, url, ctx) {
         purged,
         tel: TEL,
       });
+    }
+
+    if (path === '/api/admin/kpi' && method === 'GET') {
+      const today = kstToday();
+      let from = url.searchParams.get('from');
+      let to = url.searchParams.get('to');
+      if (!isDate(to) || to > today) to = today;
+      if (!isDate(from)) from = addDays(to, -6);
+      if (from > to) from = to;
+      if (from < addDays(to, -365)) from = addDays(to, -365);
+      /* 보관 기간이 지난 방문자 번호는 지웁니다 */
+      await db.prepare('DELETE FROM stats_uniq WHERE day < ?').bind(addDays(today, -STATS_KEEP_DAYS)).run();
+      return json(await kpiReport(db, cfg, from, to));
     }
 
     if (path === '/api/admin/notify-test' && method === 'POST') {

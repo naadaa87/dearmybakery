@@ -244,11 +244,64 @@
       list.style.setProperty('--n', c.dates.length);
     });
   };
+  /* ---------- 방문 통계 (관리자 화면 KPI) ----------
+     페이지를 열 때와 연락·지도·예약 버튼을 누를 때 짧게 알려요. 이름·연락처는 보내지 않고,
+     같은 방문자를 하루 한 번만 세려고 이 기기에 무작위 번호 하나만 저장해요.
+     관리자 화면에 로그인한 기기(사장님 기기)는 세지 않아요. */
+  const track = (() => {
+    const off = () => {};
+    let vid = '';
+    let isNew = 0;
+    let start = 0;
+    try {
+      if (navigator.webdriver || localStorage.getItem('dmb-staff') === '1') return off;
+      vid = localStorage.getItem('dmb-vid') || '';
+      if (!/^[a-f0-9]{16}$/.test(vid)) {
+        vid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('dmb-vid', vid);
+        isNew = 1;
+      }
+      if (!sessionStorage.getItem('dmb-sid')) { sessionStorage.setItem('dmb-sid', '1'); start = 1; }
+    } catch (e) { return off; }
+    const send = data => {
+      const body = JSON.stringify(Object.assign({ v: vid, p: location.pathname }, data));
+      try { if (navigator.sendBeacon && navigator.sendBeacon('/api/t', new Blob([body], { type: 'text/plain' }))) return; } catch (e) { /* 아래로 */ }
+      try { fetch('/api/t', { method: 'POST', body, keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'text/plain' } }).catch(() => {}); } catch (e) { /* 무시 */ }
+    };
+    let utm = '';
+    try { utm = new URLSearchParams(location.search).get('utm_source') || ''; } catch (e) { /* 무시 */ }
+    send({ t: 'pv', n: isNew, s: start, r: start ? document.referrer.slice(0, 300) : '', u: start ? utm.slice(0, 40) : '' });
+    const seen = {};
+    return (name, once) => {
+      if (once && seen[name]) return;
+      seen[name] = 1;
+      send({ t: 'ev', e: name });
+    };
+  })();
+  /* 연락·지도·인스타그램 링크는 눌렀을 때 한 번씩 셉니다 */
+  document.addEventListener('click', ev => {
+    const el = ev.target.closest && ev.target.closest('a[href], [data-track]');
+    if (!el) return;
+    const href = el.getAttribute('href') || '';
+    let name = el.dataset.track || '';
+    if (!name) {
+      if (href.startsWith('tel:')) name = 'tel';
+      else if (/pf\.kakao\.com/.test(href)) name = 'kakao';
+      else if (/instagram\.com/.test(href)) name = 'insta';
+      else if (/map\.naver\.com|naver\.me/.test(href)) name = 'map_naver';
+      else if (/map\.kakao\.com|kko\.to/.test(href)) name = 'map_kakao';
+      else if (/maps\.google\.|google\.[a-z.]+\/maps|maps\.app\.goo\.gl/.test(href)) name = 'map_google';
+      else if (el.closest('[data-xmas-pick]') && el.matches('a')) name = 'xmas_date';
+      else if (el.closest('details.lang') && el.matches('a')) name = 'lang';
+    }
+    if (name) track(name);
+  }, true);
+
   const isXmasPage = !!document.getElementById('xmasPage');
   /* 날짜별 남은 수량은 자주 바뀌어서, 메인 화면과 예약 페이지는 늘 새로 받아 옵니다 */
   const xmasReady = loadXmas(isXmasPage || !!$('[data-xmas-pick]'));
   xmasReady.then(c => { applyXmas(c); applyStatus(c); applyPick(c); });
-  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md, dateInfo, dateCell, lang: LANG };
+  window.DMB = { xmas: xmasReady, reloadXmas: () => loadXmas(true).then(c => { applyXmas(c); return c; }), md, dateInfo, dateCell, lang: LANG, track };
 
   /* ---------- 홍보 영상 ----------
      화면에 보이면 소리 없이 바로 재생하고, 화면에서 벗어나면 멈춥니다.
@@ -281,6 +334,7 @@
     playBtn.addEventListener('click', () => {
       if (film.paused) { held = false; start(); } else { held = true; film.pause(); }
     });
+    soundBtn.dataset.track = 'sound';
     soundBtn.addEventListener('click', () => {
       film.muted = !film.muted;
       if (!film.muted && film.paused) { held = false; start(); }
@@ -384,6 +438,7 @@
 
   // 공유하기: 휴대폰에서는 공유 창(카카오톡 등)을 열고, 안 되는 기기에서는 주소를 복사해요
   $$('[data-share]').forEach(btn => {
+    btn.dataset.track = 'share';
     const label = btn.textContent;
     btn.hidden = false;
     btn.addEventListener('click', async () => {
@@ -508,6 +563,7 @@
       });
     }
 
+    copyBtn.dataset.track = 'copy_msg';
     copyBtn.addEventListener('click', async () => {
       const v = render();
       const missing = [['name', '성함'], ['tel', '연락처'], ['date', '픽업 날짜'], ['items', '품목과 수량']]

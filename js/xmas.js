@@ -135,6 +135,8 @@
   const POSTER_START = '2026-12-07';           // 포스터에 적힌 예약 시작일
   let cfg = null;
   const sel = { qty: {}, date: '', time: '' };
+  /* 예약 단계 통계 (관리자 KPI의 '예약까지 가는 길') — 같은 단계는 한 번만 셉니다 */
+  const tr = name => { try { if (window.DMB && window.DMB.track) window.DMB.track(name, true); } catch (e) { /* 무시 */ } };
 
   /* 이 기기에서 마지막으로 예약한 분의 이름·연락처 (다음에 다시 적지 않아도 되게 기기에만 저장) */
   const ME_KEY = 'dmb-xmas-me';
@@ -269,6 +271,7 @@
       cell.dataset.date = d.date;
       cell.disabled = !info.ok;
       cell.addEventListener('click', () => {
+        tr('pick');
         const firstPick = !sel.time;
         sel.date = d.date;
         showErr('');
@@ -504,6 +507,7 @@
 
   const submit = async ev => {
     ev.preventDefault();
+    tr('pick'); tr('form'); tr('submit');
     const miss = nextMissing();
     if (miss) {
       showErr(miss[1] + '.');
@@ -687,6 +691,8 @@
   els.form.addEventListener('input', () => { if (cfg) { showErr(''); renderSummary(); } });
   els.form.addEventListener('change', () => { if (cfg) renderSummary(); });
   els.form.addEventListener('submit', submit);
+  /* 이름이나 연락처를 적기 시작하면 '정보 입력'으로 셉니다 */
+  ['name', 'phone'].forEach(n => { const el = els.form.elements[n]; if (el) el.addEventListener('input', () => tr('form'), { once: true }); });
   /* 이름을 적고 '다음'을 누르면 연락처 칸으로 */
   els.form.elements.name.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); els.form.elements.phone.focus(); }
