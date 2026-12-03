@@ -957,3 +957,8 @@ html[lang="zh-Hans"] .ft-info div { grid-template-columns: minmax(0, 4.4em) minm
 .letter pre.is-sent { background: var(--blush); color: var(--navy); font-weight: 500; }
 .field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--berry); box-shadow: 0 0 0 3px rgba(197,48,58,.18); }
 @media (max-width: 480px) { .ask-agree p { margin-left: 0; } }
+
+/* 사업자 정보 (푸터 맨 아래) */
+.ft-biz { margin: 40px 0 0; padding-top: 20px; border-top: 1px solid #E5E0DD; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.ft-biz a { color: var(--muted); }
+.ft-biz + .ft-copy { margin-top: 10px; padding-top: 0; border-top: 0; }
