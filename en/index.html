@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="/css/style.css?v=20261203a">
+<link rel="stylesheet" href="/css/style.css?v=20261204a">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Bakery", "@id": "https://dearmybakery.shop/#bakery", "name": "디어 마이 베이커리", "alternateName": ["Dear My Bakery", "디어마이베이커리", "디마베", "dear my bakery"], "description": "경기 고양시 일산동구 식사동 위시티 풍산트윈시티 1층의 동네 빵집. 오늘 만든 빵을 오늘만 팔며, 에그타르트·이화주종 단팥빵·초코바게트가 대표 메뉴입니다. 마스카포네 통딸기 케이크 예약, 답례품·단체 주문, 크리스마스 케이크 사전예약을 받습니다.", "url": "https://dearmybakery.shop/", "logo": "https://dearmybakery.shop/icon-512.png", "image": ["https://dearmybakery.shop/og-image.png", "https://dearmybakery.shop/images/shots/home-egg-tart.jpg", "https://dearmybakery.shop/images/xmas/cake-top.jpg"], "telephone": "+82-31-8073-8855", "email": "dearmybakery@gmail.com", "taxID": "222-51-00714", "foundingDate": "2021-04-01", "founder": {"@type": "Person", "name": "이승준"}, "priceRange": "₩2,500–₩42,000", "currenciesAccepted": "KRW", "paymentAccepted": "신용카드, 카카오페이, 제로페이, 경기지역화폐(고양페이)", "servesCuisine": ["베이커리", "디저트", "케이크", "커피"], "acceptsReservations": true, "hasMenu": "https://dearmybakery.shop/menu", "hasMap": "https://naver.me/xmxIsUjg", "areaServed": ["고양시 일산동구 식사동", "일산", "고양시"], "keywords": "일산 빵집, 식사동 빵집, 위시티 빵집, 에그타르트, 이화주종 단팥빵, 초코바게트, 딸기 케이크, 크리스마스 케이크, 답례품", "address": {"@type": "PostalAddress", "streetAddress": "위시티로 75 풍산트윈시티 1동 103호", "addressLocality": "고양시 일산동구 식사동", "addressRegion": "경기도", "postalCode": "10325", "addressCountry": "KR"}, "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "08:00", "closes": "20:00"}], "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": "주차", "value": true}, {"@type": "LocationFeatureSpecification", "name": "반려동물 동반", "value": true}, {"@type": "LocationFeatureSpecification", "name": "와이파이", "value": true}, {"@type": "LocationFeatureSpecification", "name": "휠체어 출입", "value": true}, {"@type": "LocationFeatureSpecification", "name": "배달(배달의민족, 쿠팡이츠)", "value": true}], "sameAs": ["https://www.instagram.com/dear_my_bakery/", "https://pf.kakao.com/_ZlxjxnG", "https://www.threads.com/@dear_my_bakery", "https://place.map.kakao.com/2054523723", "https://naver.me/xmxIsUjg", "https://maps.google.com/?cid=14621421120798983435"]}, {"@type": "WebSite", "@id": "https://dearmybakery.shop/#website", "url": "https://dearmybakery.shop/", "name": "디어 마이 베이커리", "alternateName": "Dear My Bakery", "inLanguage": "ko-KR", "publisher": {"@id": "https://dearmybakery.shop/#bakery"}}, {"@type": "WebPage", "@id": "https://dearmybakery.shop/en/#webpage", "url": "https://dearmybakery.shop/en/", "name": "Dear My Bakery | Neighborhood bakery in Siksa-dong, Ilsan (Goyang, Korea)", "description": "Dear My Bakery is a small pink-fronted bakery at Wi-City, Siksa-dong, Ilsan. Egg tarts, red bean buns and chocolate baguettes baked in the shop every morning and sold the same day. Christmas strawberry cake pre-orders open now.", "inLanguage": "en", "isPartOf": {"@id": "https://dearmybakery.shop/#website"}, "about": {"@id": "https://dearmybakery.shop/#bakery"}, "primaryImageOfPage": {"@type": "ImageObject", "url": "https://dearmybakery.shop/og-image.png"}}]}</script>
 </head>
 <body>
@@ -90,7 +90,7 @@
       </figure>
       <div class="xtop-body">
         <p class="lede">Our whole-strawberry cake, made for Christmas. Pick your date and time and book it now.</p>
-        <p class="xtop-cake"><b>Whole-strawberry cake</b> · 15 cm across · <b>₩42,000</b><br>Payment: <span data-xmas-pay>Bank transfer within 24 hours of booking</span></p>
+        <p class="xtop-cake"><b>Whole-strawberry cake</b> · 15 cm across · <b data-xmas-price="krw">₩40,000</b><br>Payment: <span data-xmas-pay>Bank transfer within 24 hours of booking</span></p>
         <dl class="x-period">
           <div><dt>Booking</dt><dd data-xmas-reserve>Now – Dec 20 (Sun)</dd></div>
           <div><dt>Pickup</dt><dd data-xmas-pickup>Dec 18 (Fri) – Dec 27 (Sun)</dd></div>
@@ -311,10 +311,10 @@
               <img class="ill" src="/images/ill/egg-tart.svg" alt="">
               <img class="photo" src="/images/shots/home-egg-tart.jpg" width="1000" height="750" alt="An egg tart and a chocolate egg tart cut in half" loading="lazy" onerror="this.remove()">
             </figure>
-            <span class="val">3,800</span>
+            <span class="val" data-mprice="egg-tart">3,800</span>
           </div>
           <div class="txt">
-            <div class="sig-name"><h3>Egg tart <span class="ko" lang="ko">에그타르트</span></h3><span class="price">₩3,800</span></div>
+            <div class="sig-name"><h3>Egg tart <span class="ko" lang="ko">에그타르트</span></h3><span class="price" data-mprice="egg-tart">₩3,800</span></div>
             <p>The bake we're proudest of: flaky, crisp pastry filled with a custard full of vanilla bean. We've tried nearly every egg tart in town that people rave about and haven't found one we like more, so we keep baking them morning and afternoon.</p>
             <p class="note-line">Boxes of 3 or 6 available / New: chocolate egg tart (₩4,500), packed with chocolate custard</p>
           </div>
@@ -328,7 +328,7 @@
               </figure>
             </div>
             <div>
-              <div class="sig-name"><h3>Red bean bun <span class="ko" lang="ko">이화주종 단팥빵</span></h3><span class="price">₩3,500</span></div>
+              <div class="sig-name"><h3>Red bean bun <span class="ko" lang="ko">이화주종 단팥빵</span></h3><span class="price" data-mprice="danpat">₩3,500</span></div>
               <p>Korean red bean paste with Gongju chestnuts, leavened with a starter made from ihwaju, a traditional Korean rice wine. Soft, moist and gently fragrant.</p>
             </div>
           </article>
@@ -455,6 +455,6 @@
   <a href="tel:+82-31-8073-8855">Call</a>
   <a href="https://maps.google.com/?cid=14621421120798983435" target="_blank" rel="noopener">Map</a>
 </nav>
-<script src="/js/main.js?v=20261203a" defer></script>
+<script src="/js/main.js?v=20261204a" defer></script>
 </body>
 </html>

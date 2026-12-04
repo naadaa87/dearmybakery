@@ -70,7 +70,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
   };
 
-  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: location.hash === '#inquiries' ? 'inq' : location.hash === '#kpi' ? 'kpi' : 'list', date: 'all', status: 'active', q: '', inq: [], inqFilter: 'new', notify: null };
+  const S = { cfg: null, rows: [], times: [], today: '', phase: '', tel: '', tab: location.hash === '#inquiries' ? 'inq' : location.hash === '#kpi' ? 'kpi' : location.hash === '#menu' ? 'menu' : 'list', menu: null, menuDraft: null, menuDirty: false, menuOpen: null, date: 'all', status: 'active', q: '', inq: [], inqFilter: 'new', notify: null };
 
   const api = async (method, path, body) => {
     let res;
@@ -184,9 +184,13 @@
       tile('예약 금액', won(sum(rows, r => r.amount)), `결제 완료 ${rows.filter(r => r.paid).length}건`));
 
     const newInq = S.inq.filter(q => q.status === 'new').length;
-    const tabs = [['list', '예약 목록'], ['inq', '문의', newInq], ['dates', '날짜별 현황'], ['kpi', 'KPI'], ['settings', '설정']];
+    const tabs = [['list', '예약 목록'], ['inq', '문의', newInq], ['dates', '날짜별 현황'], ['menu', '메뉴'], ['kpi', 'KPI'], ['settings', '설정']];
     const tabBar = h('div', { class: 'a-tabs', role: 'tablist' }, tabs.map(([id, label, badge]) =>
-      h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', class: S.tab === id ? 'is-on' : '', onclick: () => { S.tab = id; viewDash(); } },
+      h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === id ? 'true' : 'false', class: S.tab === id ? 'is-on' : '', onclick: () => {
+        if (S.tab === 'menu' && id !== 'menu' && S.menuDirty && !window.confirm('저장하지 않은 메뉴 변경이 있어요. 저장하지 않고 다른 탭으로 갈까요?')) return;
+        S.tab = id;
+        viewDash();
+      } },
         label, badge ? h('span', { class: 'a-badge', 'aria-label': `확인 전 ${badge}건` }, badge) : null)));
 
     const head = h('div', { class: 'a-top' },
@@ -195,7 +199,7 @@
         h('p', { class: 'a-sub' }, `사전예약 ${md(S.cfg.reserveStart)} – ${md(S.cfg.reserveEnd)} · 픽업 ${md(S.cfg.pickupStart)} – ${md(S.cfg.pickupEnd)}`)),
       h('span', { class: 'a-phase is-' + S.phase }, PHASE[S.phase]));
 
-    const body = S.tab === 'list' ? tabList() : S.tab === 'inq' ? tabInquiries() : S.tab === 'dates' ? tabDates() : S.tab === 'kpi' ? tabKpi() : tabSettings();
+    const body = S.tab === 'list' ? tabList() : S.tab === 'inq' ? tabInquiries() : S.tab === 'dates' ? tabDates() : S.tab === 'kpi' ? tabKpi() : S.tab === 'menu' ? tabMenu() : tabSettings();
     const y = window.scrollY;
     app.replaceChildren(head, tiles, tabBar, body);
     window.scrollTo(0, y);
@@ -804,7 +808,12 @@
         h('div', { class: 'a-grid2' }, field('이름', pin('name', { maxlength: 40 })), field('가격 (원)', pin('price', { type: 'number', min: 0, max: 1000000, step: 100, inputmode: 'numeric' }))),
         field('크기·구성', pin('spec', { maxlength: 60, placeholder: '예) 1호 · 지름 15cm' })),
         field('설명', h('textarea', { maxlength: 200, rows: 2, oninput: ev => { p.desc = ev.target.value; } }, p.desc)),
-        field('사진 주소', pin('image', { maxlength: 200, placeholder: '/images/xmas/cake-top.jpg' }), '홈페이지에 올라가 있는 사진의 주소예요. 비워 두면 그림이 나와요.'),
+        h('div', { class: 'a-field' }, h('span', null, '사진'),
+          h('div', { class: 'a-mi-photo' },
+            p.image ? h('img', { src: p.image, alt: '', width: 120, height: 120 }) : h('span', { class: 'a-mi-noph big' }, '사진 없음'),
+            h('div', { class: 'a-mi-photo-act' },
+              photoButton(p.image ? '사진 바꾸기' : '사진 올리기', url => { p.image = url; renderProds(); toast('사진을 올렸어요. ‘설정 저장’을 눌러야 예약 페이지에 보여요.'); }),
+              h('small', null, '가운데를 정사각형으로 잘라서 올려요.')))),
         h('div', { class: 'a-prod-act' },
           h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: p.active, onchange: ev => { p.active = ev.target.checked; } }), '예약 받는 중'),
           c.products.length > 1 && h('button', { class: 'a-btn ghost small danger', type: 'button', onclick: () => { c.products.splice(i, 1); renderProds(); } }, '이 케이크 빼기')));
@@ -877,6 +886,209 @@
       h('div', { class: 'a-save' }, h('button', { class: 'a-btn', type: 'submit' }, '설정 저장')));
 
     return h('section', { class: 'a-panel' }, form, notifyBox(), pwForm);
+  };
+
+  /* ---------- 메뉴 ---------- */
+  /* 사진은 기기에서 정사각형(가로세로 900px)으로 줄인 뒤 올려요. 휴대폰 사진도 1MB 안쪽이 돼요. */
+  const shrinkPhoto = async file => {
+    let src = null;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { src = null; }
+    if (!src) return file;
+    const side = Math.min(src.width, src.height);
+    const size = Math.min(900, side);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(src, (src.width - side) / 2, (src.height - side) / 2, side, side, 0, 0, size, size);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+    return blob || file;
+  };
+  const uploadPhoto = async file => {
+    if (!file || !/^image\//.test(file.type || 'image/')) return { ok: false, message: '사진 파일을 골라 주세요.' };
+    const blob = await shrinkPhoto(file);
+    if (blob.size > 1.5 * 1024 * 1024) return { ok: false, message: '사진이 너무 커요. 다른 사진으로 올려 주세요.' };
+    try {
+      const res = await fetch('/api/admin/media', { method: 'POST', headers: { 'content-type': blob.type || 'image/jpeg' }, body: blob, credentials: 'same-origin' });
+      const data = await res.json();
+      if (res.status === 401) viewLogin('로그인 시간이 지났어요. 다시 로그인해 주세요.');
+      return data;
+    } catch (e) {
+      return { ok: false, message: '사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' };
+    }
+  };
+  /* 사진 고르기 버튼. 다 올리면 done(주소)을 불러요 */
+  const photoButton = (label, done) => {
+    const input = h('input', { type: 'file', accept: 'image/*', class: 'a-file', tabindex: '-1', 'aria-hidden': 'true', onchange: async ev => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      btn.disabled = true;
+      btn.textContent = '올리는 중…';
+      const res = await uploadPhoto(file);
+      btn.disabled = false;
+      btn.textContent = label;
+      if (!res.ok) return void toast(res.message || '사진을 올리지 못했어요.');
+      done(res.url);
+    } });
+    const btn = h('button', { class: 'a-btn ghost small', type: 'button', onclick: () => input.click() }, label);
+    return h('span', { class: 'a-photo-btn' }, btn, input);
+  };
+
+  const BADGE = [['', '표시 없음'], ['sig', '시그니처'], ['new', 'NEW'], ['season', '시즌·예약'], ['limit', '수량 한정']];
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const keyOf = () => 'k' + Math.random().toString(36).slice(2, 9);
+  const setMenu = res => {
+    S.menu = { saved: res.saved, updatedAt: res.updatedAt, cats: res.cats || (S.menu && S.menu.cats) || [] };
+    S.menuDraft = clone(res.menu);
+    S.menuDraft.cats.forEach(c => c.items.forEach(it => { it._k = keyOf(); }));
+    S.menuDirty = false;
+  };
+  const loadMenu = async () => {
+    const res = await api('GET', '/api/admin/menu');
+    if (!res.ok) return void toast(res.message || '메뉴를 불러오지 못했어요.');
+    setMenu(res);
+    if (S.tab === 'menu') viewDash();
+  };
+  const dirty = () => { S.menuDirty = true; };
+  window.addEventListener('beforeunload', ev => { if (S.menuDirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  const tabMenu = () => {
+    if (!S.menuDraft) {
+      loadMenu();
+      return h('section', { class: 'a-panel' }, h('p', { class: 'a-loading' }, '메뉴를 불러오는 중이에요…'));
+    }
+    const draft = S.menuDraft;
+    const meta = new Map(S.menu.cats.map(c => [c.id, c]));
+    const open = S.menuOpen || (S.menuOpen = new Set());
+    const err = h('p', { class: 'a-err', role: 'alert' });
+    const rerender = () => viewDash();
+
+    const itemCard = (cat, it, idx) => {
+      const ask = it.price === null;
+      const priceInput = h('input', { type: 'number', min: 0, max: 10000000, step: 100, inputmode: 'numeric', value: ask ? '' : it.price, disabled: ask, placeholder: ask ? '매장에서 안내' : '예) 3800',
+        oninput: ev => { it.price = ev.target.value === '' ? 0 : Number(ev.target.value); dirty(); sumPrice.textContent = priceText(); } });
+      const priceText = () => (it.price === null ? '가격은 매장에서' : won(it.price));
+      const sumName = h('b', null, it.name || '새 메뉴');
+      const sumPrice = h('span', { class: 'a-mi-price' }, priceText());
+      const thumb = it.photo ? h('img', { src: it.photo, alt: '', width: 56, height: 56, loading: 'lazy' }) : h('span', { class: 'a-mi-noph' }, '사진 없음');
+      const moveTo = h('select', { onchange: ev => {
+        const to = draft.cats.find(c => c.id === ev.target.value);
+        if (!to || to === cat) return;
+        cat.items.splice(idx, 1);
+        to.items.push(it);
+        open.add(it._k);
+        dirty();
+        rerender();
+        toast(`‘${it.name || '새 메뉴'}’를 ${meta.get(to.id).name}(으)로 옮겼어요.`);
+      } }, draft.cats.map(c => h('option', { value: c.id, selected: c === cat }, meta.get(c.id).name)));
+      const move = d => () => {
+        const j = idx + d;
+        if (j < 0 || j >= cat.items.length) return;
+        [cat.items[idx], cat.items[j]] = [cat.items[j], cat.items[idx]];
+        dirty();
+        rerender();
+      };
+      return h('details', { class: 'a-mi' + (it.hidden ? ' is-hidden' : ''), open: open.has(it._k), ontoggle: ev => { if (ev.target.open) open.add(it._k); else open.delete(it._k); } },
+        h('summary', null,
+          h('span', { class: 'a-mi-thumb' }, thumb),
+          h('span', { class: 'a-mi-sum' }, sumName, it.hidden ? h('span', { class: 'a-mi-tag' }, '숨김') : null, sumPrice)),
+        h('div', { class: 'a-mi-body' },
+          h('div', { class: 'a-mi-photo' },
+            it.photo ? h('img', { src: it.photo, alt: '', width: 120, height: 120 }) : h('span', { class: 'a-mi-noph big' }, '사진 없음'),
+            h('div', { class: 'a-mi-photo-act' },
+              photoButton(it.photo ? '사진 바꾸기' : '사진 올리기', url => { it.photo = url; open.add(it._k); dirty(); rerender(); toast('사진을 올렸어요. ‘메뉴 저장’을 눌러야 홈페이지에 보여요.'); }),
+              it.photo && h('button', { class: 'a-btn ghost small', type: 'button', onclick: () => { it.photo = ''; dirty(); rerender(); } }, '사진 빼기'),
+              h('small', null, '가운데를 정사각형으로 잘라서 올려요.'))),
+          h('div', { class: 'a-grid2' },
+            h('label', { class: 'a-field' }, h('span', null, '이름'), h('input', { maxlength: 40, value: it.name, required: true, oninput: ev => { it.name = ev.target.value; sumName.textContent = it.name || '새 메뉴'; dirty(); } })),
+            h('div', { class: 'a-field' }, h('span', null, '가격 (원)'), priceInput,
+              h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: ask, onchange: ev => {
+                it.price = ev.target.checked ? null : 0;
+                priceInput.disabled = ev.target.checked;
+                priceInput.value = '';
+                priceInput.placeholder = ev.target.checked ? '매장에서 안내' : '예) 3800';
+                if (!ev.target.checked) priceInput.focus();
+                sumPrice.textContent = priceText();
+                dirty();
+              } }), '가격은 매장에서 안내'))),
+          h('label', { class: 'a-field' }, h('span', null, '설명'), h('textarea', { maxlength: 200, rows: 2, placeholder: '비워 두면 이름과 가격만 보여요.', oninput: ev => { it.desc = ev.target.value; dirty(); } }, it.desc)),
+          h('div', { class: 'a-grid2' },
+            h('label', { class: 'a-field' }, h('span', null, '이름 옆 표시'), h('select', { onchange: ev => { it.badge = ev.target.value; dirty(); } }, BADGE.map(([v, label]) => h('option', { value: v, selected: it.badge === v }, label)))),
+            h('label', { class: 'a-field' }, h('span', null, '분류'), moveTo)),
+          h('div', { class: 'a-mi-checks' },
+            h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: it.hidden, onchange: ev => { it.hidden = ev.target.checked; dirty(); rerender(); } }), '홈페이지에서 잠시 숨기기'),
+            (cat.id === 'cake' || it.xmas) && h('label', { class: 'a-check' }, h('input', { type: 'checkbox', checked: it.xmas, onchange: ev => { it.xmas = ev.target.checked; dirty(); } }), '크리스마스 예약 안내 붙이기')),
+          h('div', { class: 'a-mi-act' },
+            h('div', null,
+              h('button', { class: 'a-btn ghost small', type: 'button', disabled: idx === 0, onclick: move(-1) }, '위로'),
+              h('button', { class: 'a-btn ghost small', type: 'button', disabled: idx === cat.items.length - 1, onclick: move(1) }, '아래로')),
+            h('button', { class: 'a-btn ghost small danger', type: 'button', onclick: () => {
+              if (!window.confirm(`‘${it.name || '새 메뉴'}’를 메뉴에서 뺄까요? 잠시 안 파는 메뉴라면 ‘숨기기’를 쓰면 나중에 다시 보이게 할 수 있어요.`)) return;
+              cat.items.splice(idx, 1);
+              dirty();
+              rerender();
+            } }, '메뉴 빼기'))));
+    };
+
+    const catBox = cat => {
+      const m = meta.get(cat.id);
+      return h('fieldset', { class: 'a-set a-mcat' },
+        h('legend', null, m.name, h('small', null, ` ${cat.items.filter(i => !i.hidden).length}개 보이는 중`)),
+        h('div', { class: 'a-mlist' }, cat.items.map((it, i) => itemCard(cat, it, i))),
+        h('div', null, h('button', { class: 'a-btn ghost small', type: 'button', onclick: () => {
+          const it = { id: '', name: '', price: 0, desc: '', badge: '', photo: '', hidden: false, xmas: false, _k: keyOf() };
+          cat.items.push(it);
+          open.add(it._k);
+          dirty();
+          rerender();
+        } }, `${m.name}에 메뉴 추가`)),
+        m.moreTitle && h('label', { class: 'a-field' }, h('span', null, `‘${m.moreTitle}’ 목록`),
+          h('textarea', { rows: 2, maxlength: 600, placeholder: '쉼표(,)로 나눠 적어 주세요.', oninput: ev => { cat.more = ev.target.value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean); dirty(); } }, cat.more.join(', ')),
+          h('small', null, '사진 없이 이름만 작게 보여요. 비워 두면 이 목록이 사라져요.')));
+    };
+
+    const save = async ev => {
+      ev.preventDefault();
+      err.textContent = '';
+      const bad = draft.cats.flatMap(c => c.items).find(it => !String(it.name).trim());
+      if (bad) { open.add(bad._k); rerender(); return void toast('이름이 비어 있는 메뉴가 있어요. 이름을 적거나 메뉴를 빼 주세요.'); }
+      const zero = draft.cats.flatMap(c => c.items).find(it => !it.hidden && it.price === 0);
+      if (zero && !window.confirm(`‘${zero.name}’의 가격이 0원이에요. 그대로 저장할까요?`)) { open.add(zero._k); return void rerender(); }
+      const res = await api('PUT', '/api/admin/menu', { menu: { cats: draft.cats.map(c => ({ id: c.id, more: c.more, items: c.items.map(({ _k, ...rest }) => rest) })) } });
+      if (!res.ok) return void (err.textContent = res.message || '저장하지 못했어요.');
+      const keep = draft.cats.flatMap(c => c.items.map(it => it._k));
+      setMenu(res);
+      /* 펼쳐 둔 메뉴는 저장한 뒤에도 펼쳐 둡니다 */
+      const fresh = S.menuDraft.cats.flatMap(c => c.items);
+      S.menuOpen = new Set(fresh.filter((it, i) => open.has(keep[i])).map(it => it._k));
+      toast('메뉴를 저장했어요. 홈페이지 메뉴에 바로 보여요.');
+      rerender();
+    };
+    const reset = async () => {
+      if (!window.confirm('관리자 화면에서 바꾼 메뉴를 모두 지우고 처음 메뉴로 되돌릴까요? 올린 사진도 메뉴에서 빠져요.')) return;
+      const res = await api('DELETE', '/api/admin/menu');
+      if (!res.ok) return void toast(res.message || '되돌리지 못했어요.');
+      setMenu(res);
+      S.menuOpen = new Set();
+      toast('처음 메뉴로 되돌렸어요.');
+      rerender();
+    };
+
+    return h('section', { class: 'a-panel a-menu' },
+      h('div', { class: 'a-menu-head' },
+        h('div', null,
+          h('h2', null, '홈페이지 메뉴'),
+          h('p', null, '메뉴를 눌러 이름, 가격, 설명, 사진을 고치고 맨 아래 ‘메뉴 저장’을 누르면 메뉴 페이지(한국어·영어·중국어·일본어)와 메인 화면 대표 빵 가격에 바로 반영돼요.'),
+          h('p', { class: 'a-sub' }, S.menu.saved ? `마지막 저장 ${stamp(S.menu.updatedAt)}` : '아직 처음 메뉴 그대로예요.', ' · 자주 묻는 질문이나 소식 글 속에 적힌 가격은 자동으로 바뀌지 않아요.')),
+        h('a', { class: 'a-btn ghost', href: '/menu', target: '_blank', rel: 'noopener' }, '메뉴 페이지 보기')),
+      h('form', { class: 'a-form', novalidate: true, onsubmit: save },
+        draft.cats.map(catBox),
+        err,
+        h('div', { class: 'a-save a-menu-save' },
+          S.menu.saved && h('button', { class: 'a-btn ghost', type: 'button', onclick: reset }, '처음 메뉴로 되돌리기'),
+          h('button', { class: 'a-btn', type: 'submit' }, '메뉴 저장'))));
   };
 
   /* ---------- 시작 ---------- */

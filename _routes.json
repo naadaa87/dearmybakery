@@ -3,7 +3,24 @@
   "include": [
     "/api/*",
     "/images/xmas/promo.mp4",
-    "/mailer/*"
+    "/mailer/*",
+    "/",
+    "/index.html",
+    "/menu",
+    "/menu.html",
+    "/llms.txt",
+    "/en",
+    "/en/",
+    "/en/menu",
+    "/en/menu.html",
+    "/zh",
+    "/zh/",
+    "/zh/menu",
+    "/zh/menu.html",
+    "/ja",
+    "/ja/",
+    "/ja/menu",
+    "/ja/menu.html"
   ],
   "exclude": []
 }

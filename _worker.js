@@ -18,7 +18,7 @@ const INQ_KINDS = ['딸기 케이크 예약', '에그타르트 박스', '답례�
 const INQ_KEEP_DAYS = 90; // 문의는 받은 날부터 90일 보관 (개인정보처리방침과 같아야 해요)
 
 /* 설정 묶음 번호. 기본값을 바꿔서 예전에 저장된 값을 손봐야 할 때 올립니다 (loadConfig 참고) */
-const CONFIG_REV = 3;
+const CONFIG_REV = 4;
 
 /* 관리자 화면에서 바꾸기 전까지 쓰는 기본값 */
 const DEFAULT_CONFIG = {
@@ -44,7 +44,7 @@ const DEFAULT_CONFIG = {
       name: '통딸기 듬뿍 케이크',
       spec: '1호 · 지름 15cm',
       desc: '100% 동물성 생크림에 마스카포네 커스터드를 섞은 수제 크림, 그 안과 위에 통딸기를 가득 올렸어요.',
-      price: 42000,
+      price: 40000, // 2026.12.04 크리스마스 사전예약 기간 가격 (평소 42,000원)
       image: '/images/xmas/cake-top.jpg',
       active: true,
     },
@@ -160,7 +160,7 @@ function normalizeConfig(input) {
         spec: str(p && p.spec, 60),
         desc: str(p && p.desc, 200),
         price: int(p && p.price, 0, 1000000, 0),
-        image: /^\/images\/[A-Za-z0-9_\-./]+$/.test(image) && !image.includes('..') ? image : '',
+        image: isImageUrl(image) ? image : '',
         active: !(p && p.active === false),
       };
     })
@@ -195,6 +195,8 @@ const loadConfig = async (db) => {
   if (saved && !(Number(saved.rev) >= 2) && cfg.reserveStart === '2026-12-07') cfg.reserveStart = DEFAULT_CONFIG.reserveStart;
   /* 2026.12.02 케이크 이름을 '통딸기 듬뿍 케이크'로 바꿨어요. 그 전에 저장된 설정의 예전 이름도 새 이름으로 읽습니다. */
   if (saved && !(Number(saved.rev) >= 3)) cfg.products = cfg.products.map((p) => ({ ...p, name: renamed(p.name) }));
+  /* 2026.12.04 크리스마스 사전예약 가격을 40,000원으로 내렸어요. 그 전에 저장된 42,000원도 40,000원으로 읽습니다. */
+  if (saved && !(Number(saved.rev) >= 4)) cfg.products = cfg.products.map((p) => (p.id === 'strawberry-1' && p.price === 42000 ? { ...p, price: 40000 } : p));
   return cfg;
 };
 
@@ -255,6 +257,8 @@ function ensureSchema(db) {
         /* 방문 통계: 날짜별 숫자 모음과, 같은 방문자를 하루 한 번만 세기 위한 무작위 번호 */
         db.prepare('CREATE TABLE IF NOT EXISTS stats_daily (day TEXT NOT NULL, k TEXT NOT NULL, v INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k))'),
         db.prepare('CREATE TABLE IF NOT EXISTS stats_uniq (day TEXT NOT NULL, tag TEXT NOT NULL, vid TEXT NOT NULL, PRIMARY KEY (day, tag, vid))'),
+        /* 관리자 화면에서 올린 메뉴·케이크 사진 */
+        db.prepare('CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL)'),
       ])
       .catch((e) => {
         schemaReady = null;
@@ -894,12 +898,296 @@ async function kpiReport(db, cfg, from, to) {
   };
 }
 
+/* ---------- 메뉴 (관리자 화면 '메뉴' 탭) ----------
+   처음 메뉴는 빌드할 때 만든 /data/menu.json이에요. 관리자 화면에서 저장하면 settings의 'menu'에 담기고,
+   그때부터 메뉴 페이지(한국어·외국어), 메인 화면 대표 빵 가격, llms.txt를 이 값으로 다시 그려서 내보냅니다.
+   사진은 관리자 화면에서 줄여 올린 JPG를 media 표에 담고 /api/media/… 주소로 보여 줍니다. */
+const MENU_KEY = 'menu';
+const BADGES = ['', 'sig', 'new', 'season', 'limit'];
+const MEDIA_MAX = 1.5 * 1024 * 1024;
+const MEDIA_LIMIT = 400;
+const isMediaUrl = (s) => /^\/api\/media\/[0-9a-f]{20}\.(jpg|png|webp)$/.test(s);
+const isImageUrl = (s) => (typeof s === 'string' && /^\/images\/[A-Za-z0-9_\-./]+$/.test(s) && !s.includes('..')) || isMediaUrl(s);
+
+let menuAssets = null;
+async function loadMenuAssets(env, url) {
+  if (menuAssets) return menuAssets;
+  const get = async (p) => {
+    const res = await env.ASSETS.fetch(new Request(new URL(p, url.origin)));
+    if (!res.ok) throw new Error('menu asset ' + p + ' ' + res.status);
+    return res.json();
+  };
+  const [def, i18n] = await Promise.all([get('/data/menu.json'), get('/data/menu-i18n.json')]);
+  i18n.xmasLink = def.xmasLink;
+  menuAssets = { def, i18n };
+  return menuAssets;
+}
+
+/* 관리자 화면에서 받은 메뉴를 처음 메뉴의 분류 순서에 맞춰 정리합니다 */
+function normalizeMenu(input, def) {
+  const byId = new Map(((input && input.cats) || []).filter((c) => c && typeof c === 'object').map((c) => [c.id, c]));
+  const seen = new Set();
+  let total = 0;
+  const cats = def.cats.map((dc) => {
+    const c = byId.get(dc.id) || { items: [], more: [] };
+    const items = (Array.isArray(c.items) ? c.items : []).slice(0, 40).map((it) => {
+      if (!it || typeof it !== 'object') return null;
+      const name = str(it.name, 40);
+      if (!name) return null;
+      let id = str(it.id, 40).toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!id || seen.has(id)) id = 'm-' + randomHex(3);
+      seen.add(id);
+      const price = it.price === null || it.price === '' || it.price === undefined ? null : int(it.price, 0, 10000000, null);
+      const photo = str(it.photo, 200);
+      return {
+        id,
+        name,
+        price,
+        desc: str(it.desc, 200),
+        badge: BADGES.includes(it.badge) ? it.badge : '',
+        photo: isImageUrl(photo) ? photo : '',
+        hidden: !!it.hidden,
+        xmas: !!it.xmas,
+      };
+    }).filter(Boolean);
+    total += items.length;
+    const more = dc.moreTitle && Array.isArray(c.more) ? [...new Set(c.more.map((m) => str(m, 30)).filter(Boolean))].slice(0, 20) : [];
+    return { id: dc.id, items, more };
+  });
+  return total ? { cats, updatedAt: Date.now() } : null;
+}
+
+const loadSavedMenu = async (db) => {
+  const m = await getSetting(db, MENU_KEY);
+  return m && Array.isArray(m.cats) ? m : null;
+};
+
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const comma = (n) => Number(n).toLocaleString('en-US');
+
+/* 메뉴 한 줄. 한국어는 pages/menu.html, 외국어는 i18n.py menu_body와 같은 모양이에요 */
+function menuItemHtml(it, lang, T, xmasPrice) {
+  const ko = lang === 'ko';
+  const i = ko ? -1 : T.langs.indexOf(lang);
+  const tr = (k) => (ko ? k : (T.tr[k] || [])[i]);
+  const nameTr = tr(it.name);
+  const alt = escHtml(nameTr || it.name);
+  const badge = it.badge ? `<span class="badge b-${it.badge}">${escHtml(T.badge[it.badge][i + 1])}</span>` : '';
+  const h3 = ko ? escHtml(it.name) : nameTr ? `${escHtml(nameTr)}<span class="ko" lang="ko">${escHtml(it.name)}</span>` : `<span lang="ko">${escHtml(it.name)}</span>`;
+  const price = it.price === null ? `<span class="ask">${escHtml(T.ask[i + 1])}</span>` : `<span class="price">${ko ? comma(it.price) + '원' : '₩' + comma(it.price)}</span>`;
+  let p = '';
+  if (it.desc) {
+    const d = tr(it.desc);
+    p = ko || d ? escHtml(d || it.desc) : `<span lang="ko">${escHtml(it.desc)}</span>`;
+  }
+  if (it.xmas) {
+    let link = tr(T.xmasLink) || T.xmasLink;
+    if (xmasPrice) link = link.replace('40,000', comma(xmasPrice));
+    p += `${p ? ' ' : ''}<a class="link" href="${ko ? '/xmas' : `/${lang}/xmas`}" data-xmas-on>${escHtml(link)}</a>`;
+  }
+  const fig = it.photo ? `<figure class="mthumb"><img src="${escHtml(it.photo)}" width="400" height="400" alt="${alt}" loading="lazy"></figure>` : '';
+  return `<li class="mitem${it.photo ? ' has-ph' : ''}">${fig}
+            <div class="mrow"><h3>${h3}${badge}</h3><span class="dots"></span>${price}</div>${p ? `\n            <p>${p}</p>` : ''}
+          </li>`;
+}
+
+function moreHtml(cat, defCat, lang, T) {
+  const ko = lang === 'ko';
+  const i = T.langs.indexOf(lang);
+  const tr = (k) => (ko ? k : (T.tr[k] || [])[i]);
+  const chips = cat.more.map((c) => {
+    if (ko) return `<li>${escHtml(c)}</li>`;
+    const t = tr(c);
+    return t ? `<li>${escHtml(t)}<span class="ko" lang="ko">${escHtml(c)}</span></li>` : `<li lang="ko">${escHtml(c)}</li>`;
+  }).join('');
+  return `\n          <h3>${escHtml(tr(defCat.moreTitle) || defCat.moreTitle)}</h3>\n          <ul class="chips">${chips}</ul>\n        `;
+}
+
+function menuLd(menu, def, lang, T, origin) {
+  const ko = lang === 'ko';
+  const i = T.langs.indexOf(lang);
+  const tr = (k) => (ko ? k : (T.tr[k] || [])[i]);
+  return menu.cats.map((c, n) => {
+    const items = c.items.filter((it) => !it.hidden).map((it) => {
+      const o = { '@type': 'MenuItem', name: tr(it.name) || it.name };
+      if (it.desc) o.description = tr(it.desc) || it.desc;
+      if (it.price !== null) o.offers = { '@type': 'Offer', price: String(it.price), priceCurrency: 'KRW' };
+      if (it.photo) o.image = origin + it.photo;
+      return o;
+    });
+    return items.length ? { '@type': 'MenuSection', name: tr(def.cats[n].name) || def.cats[n].name, hasMenuItem: items } : null;
+  }).filter(Boolean);
+}
+
+function llmsMenu(menu, def, origin) {
+  const lines = menu.cats.map((c, n) => {
+    const items = c.items.filter((it) => !it.hidden).map((it) => `${it.name} ${it.price === null ? '(가격은 매장 문의)' : comma(it.price)}`);
+    return items.length ? `- ${def.cats[n].name}: ${items.join(' / ')}` : '';
+  }).filter(Boolean);
+  return `## 대표 메뉴와 가격 (원, 매장 관리자 화면 기준)\n${lines.join('\n')}\n- 전체 메뉴: ${origin}/menu\n`;
+}
+
+/* 메뉴가 들어간 페이지: 저장한 메뉴가 있으면 그 값으로 바꿔서, 없으면 정적 파일 그대로 내보냅니다 */
+const MENU_PAGES = /^\/(?:(en|zh|ja)\/?)?(?:(menu)(?:\.html)?|index\.html)?$|^\/llms\.txt$/;
+async function servePage(request, env, url, ctx) {
+  const headers = new Headers(request.headers);
+  headers.delete('if-none-match');
+  headers.delete('if-modified-since');
+  const res = await env.ASSETS.fetch(new Request(request.url, { method: request.method, headers, redirect: 'manual' }));
+  if (request.method !== 'GET' || res.status !== 200 || !env.DB) return res;
+  try {
+    const menu = await loadSavedMenu(env.DB);
+    if (!menu) return res;
+    const { def, i18n: T } = await loadMenuAssets(env, url);
+    const origin = url.origin;
+    const out = new Headers(res.headers);
+    out.delete('etag');
+    out.delete('content-length');
+    out.set('cache-control', 'public, max-age=0, must-revalidate');
+
+    if (url.pathname === '/llms.txt') {
+      const text = await res.text();
+      const next = text.replace(/## 대표 메뉴와 가격[^\n]*\n(?:[^\n]*\n)*?(?=\n## )/, llmsMenu(menu, def, origin));
+      return new Response(next, { status: 200, headers: out });
+    }
+
+    const m = MENU_PAGES.exec(url.pathname);
+    const lang = (m && m[1]) || 'ko';
+    const isMenu = !!(m && m[2]);
+    const cfg = await loadConfig(env.DB);
+    const cake = cfg.products.find((p) => p.id === 'strawberry-1') || cfg.products[0];
+    const xmasPrice = cake && cake.price;
+    const items = new Map(menu.cats.flatMap((c) => c.items).map((it) => [it.id, it]));
+    const cats = new Map(menu.cats.map((c, n) => [c.id, { cat: c, def: def.cats[n] }]));
+    /* 바꾸는 도중 오류가 나도 페이지가 끊기지 않게, 그 자리는 원래 내용으로 둡니다 */
+    const safe = (fn) => function (x) {
+      try { fn(x); } catch (e) { console.error('menu rewrite', e && e.stack ? e.stack : e); }
+    };
+    let rw = new HTMLRewriter().on('[data-mprice]', {
+      element: safe((el) => {
+        const it = items.get(el.getAttribute('data-mprice'));
+        if (!it || it.hidden) return;
+        const bare = (el.getAttribute('class') || '').split(/\s+/).includes('val');
+        if (it.price === null) {
+          if (bare) el.remove();
+          else el.setInnerContent(T.ask[lang === 'ko' ? 0 : T.langs.indexOf(lang) + 1]);
+        } else el.setInnerContent(bare ? comma(it.price) : lang === 'ko' ? comma(it.price) + '원' : '₩' + comma(it.price));
+      }),
+    });
+    if (isMenu) {
+      let ld = '';
+      rw = rw
+        .on('ul.mlist[data-mcat]', {
+          element: safe((el) => {
+            const c = cats.get(el.getAttribute('data-mcat'));
+            if (!c) return;
+            const html = c.cat.items.filter((it) => !it.hidden).map((it) => menuItemHtml(it, lang, T, xmasPrice)).join('\n          ');
+            el.setInnerContent(`\n          ${html}\n        `, { html: true });
+          }),
+        })
+        .on('[data-mmore]', {
+          element: safe((el) => {
+            const c = cats.get(el.getAttribute('data-mmore'));
+            if (!c || !c.def.moreTitle) return;
+            if (!c.cat.more.length) return void el.remove();
+            el.setInnerContent(moreHtml(c.cat, c.def, lang, T), { html: true });
+          }),
+        })
+        .on('script[type="application/ld+json"]', {
+          text(t) {
+            ld += t.text;
+            if (!t.lastInTextNode) return void t.remove();
+            try {
+              const data = JSON.parse(ld);
+              for (const node of data['@graph'] || []) if (node['@type'] === 'Menu') node.hasMenuSection = menuLd(menu, def, lang, T, origin);
+              t.replace(JSON.stringify(data).replace(/</g, '\\u003c'), { html: true });
+            } catch {
+              t.replace(ld, { html: true });
+            }
+          },
+        });
+    }
+    return rw.transform(new Response(res.body, { status: 200, headers: out }));
+  } catch (e) {
+    console.error('menu page error', e && e.stack ? e.stack : e);
+    return env.ASSETS.fetch(request);
+  }
+}
+
+/* 사진: 관리자 화면에서 올린 그림 파일을 저장하고 보여 줍니다 */
+const imageKind = (b) => {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ['jpg', 'image/jpeg'];
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return ['png', 'image/png'];
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return ['webp', 'image/webp'];
+  return null;
+};
+async function serveMedia(request, db, path, ctx) {
+  const m = /^\/api\/media\/([0-9a-f]{20})\.(jpg|png|webp)$/.exec(path);
+  if (!m) return fail('not_found', '사진을 찾지 못했어요.', 404);
+  const cache = caches.default;
+  const hitRes = await cache.match(request);
+  if (hitRes) return hitRes;
+  const row = await db.prepare('SELECT mime, data FROM media WHERE id = ?').bind(m[1]).first();
+  if (!row) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
+  const res = new Response(new Uint8Array(row.data), {
+    headers: { 'content-type': row.mime, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' },
+  });
+  ctx.waitUntil(cache.put(request, res.clone()));
+  return res;
+}
+async function saveMedia(request, db) {
+  const len = Number(request.headers.get('content-length') || 0);
+  if (len > MEDIA_MAX) return fail('too_big', '사진이 너무 커요. 1.5MB보다 작은 사진으로 올려 주세요.', 413);
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > MEDIA_MAX) return fail('too_big', '사진이 너무 커요. 1.5MB보다 작은 사진으로 올려 주세요.', 413);
+  const kind = buf.byteLength > 100 ? imageKind(new Uint8Array(buf, 0, 12)) : null;
+  if (!kind) return fail('not_image', 'JPG, PNG, WEBP 사진만 올릴 수 있어요.');
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM media').first();
+  if (n && n.n >= MEDIA_LIMIT) await cleanMedia(db, 0);
+  const id = randomHex(10);
+  await db.prepare('INSERT INTO media (id, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)').bind(id, kind[1], buf, buf.byteLength, Date.now()).run();
+  return json({ ok: true, url: `/api/media/${id}.${kind[0]}` });
+}
+/* 메뉴와 케이크 설정 어디에도 쓰이지 않는 사진은 하루가 지나면 지웁니다 */
+async function cleanMedia(db, graceMs = 86400e3) {
+  const [menu, cfg, { results }] = await Promise.all([
+    getSetting(db, MENU_KEY),
+    getSetting(db, 'xmas_config'),
+    db.prepare('SELECT id FROM media WHERE created_at < ?').bind(Date.now() - graceMs).all(),
+  ]);
+  const used = JSON.stringify([menu, cfg]);
+  const drop = (results || []).map((r) => r.id).filter((id) => !used.includes(id));
+  for (const id of drop) await db.prepare('DELETE FROM media WHERE id = ?').bind(id).run();
+  return drop.length;
+}
+
+/* 2026.12.04 크리스마스 케이크를 42,000원 → 40,000원으로 내렸어요.
+   아직 입금하지 않은 예약은 새 가격으로 바꾸고, 입금했거나 입금했다고 알린 예약은 그대로 둡니다(매장에서 차액 확인). */
+const PRICE_MIGRATION = 'mig_xmas_price_40000';
+let priceMigrated = false;
+async function migrateXmasPrice(db) {
+  if (priceMigrated) return;
+  if (await getSetting(db, PRICE_MIGRATION)) return void (priceMigrated = true);
+  const { results } = await db.prepare("SELECT id, items, paid, pay_claimed FROM reservations WHERE status IN ('new', 'confirmed')").all();
+  let changed = 0, kept = 0;
+  for (const r of results || []) {
+    const items = parseItems(r.items);
+    if (!items.some((i) => i.id === 'strawberry-1' && i.price === 42000)) continue;
+    if (r.paid || r.pay_claimed) { kept++; continue; }
+    const next = items.map((i) => (i.id === 'strawberry-1' && i.price === 42000 ? { ...i, price: 40000 } : i));
+    await db.prepare('UPDATE reservations SET items = ?, amount = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(next), sumAmount(next), Date.now(), r.id).run();
+    changed++;
+  }
+  await putSetting(db, PRICE_MIGRATION, { at: Date.now(), changed, kept });
+  priceMigrated = true;
+}
+
 /* ---------- 요청 처리 ---------- */
-async function readBody(request) {
+async function readBody(request, max = 20000) {
   if (!(request.headers.get('content-type') || '').includes('application/json')) return null;
   try {
     const text = await request.text();
-    if (text.length > 20000) return null;
+    if (text.length > max) return null;
     const v = JSON.parse(text);
     return v && typeof v === 'object' ? v : null;
   } catch {
@@ -981,6 +1269,9 @@ async function handleApi(request, env, url, ctx) {
     return fail('not_ready', `온라인 예약을 준비하고 있어요. 전화(${TEL})로 문의해 주세요.`, 503);
   }
   await ensureSchema(db);
+  await migrateXmasPrice(db);
+
+  if (path.startsWith('/api/media/') && (method === 'GET' || method === 'HEAD')) return serveMedia(request, db, path, ctx);
 
   /* ----- 손님용 ----- */
   if (path === '/api/inquiry' && method === 'POST') {
@@ -1240,8 +1531,40 @@ async function handleApi(request, env, url, ctx) {
       if (!body || !body.config) return fail('bad_request', '설정 내용을 다시 확인해 주세요.');
       const next = normalizeConfig(body.config);
       await putSetting(db, 'xmas_config', next);
+      ctx.waitUntil(cleanMedia(db).catch(() => {}));
       return json({ ok: true, config: next, times: timeSlots(next), phase: phaseOf(next, today) });
     }
+
+    if (path === '/api/admin/menu' && method === 'GET') {
+      const { def } = await loadMenuAssets(env, url);
+      const saved = await loadSavedMenu(db);
+      return json({
+        ok: true,
+        saved: !!saved,
+        updatedAt: saved ? saved.updatedAt : null,
+        cats: def.cats.map((c) => ({ id: c.id, name: c.name, moreTitle: c.moreTitle })),
+        menu: saved || { cats: def.cats.map(({ id, items, more }) => ({ id, items, more })) },
+      });
+    }
+
+    if (path === '/api/admin/menu' && method === 'PUT') {
+      const body = await readBody(request, 80000);
+      if (!body || !body.menu) return fail('bad_request', '메뉴 내용을 다시 확인해 주세요. 한 번에 너무 많이 바꿨다면 나눠서 저장해 주세요.');
+      const { def } = await loadMenuAssets(env, url);
+      const next = normalizeMenu(body.menu, def);
+      if (!next) return fail('empty', '메뉴가 하나도 없어요. 메뉴를 하나 이상 남겨 주세요.');
+      await putSetting(db, MENU_KEY, next);
+      ctx.waitUntil(cleanMedia(db).catch(() => {}));
+      return json({ ok: true, saved: true, updatedAt: next.updatedAt, menu: next });
+    }
+
+    if (path === '/api/admin/menu' && method === 'DELETE') {
+      await db.prepare('DELETE FROM settings WHERE key = ?').bind(MENU_KEY).run();
+      const { def } = await loadMenuAssets(env, url);
+      return json({ ok: true, saved: false, updatedAt: null, menu: { cats: def.cats.map(({ id, items, more }) => ({ id, items, more })) } });
+    }
+
+    if (path === '/api/admin/media' && method === 'POST') return saveMedia(request, db);
 
     if (path === '/api/admin/password' && method === 'POST') {
       const body = await readBody(request);
@@ -1391,6 +1714,7 @@ export default {
         return fail('server_error', '잠시 문제가 생겼어요. 조금 뒤에 다시 시도해 주세요.', 500);
       }
     }
+    if (MENU_PAGES.test(url.pathname)) return servePage(request, env, url, ctx);
     return env.ASSETS.fetch(request);
   },
 };

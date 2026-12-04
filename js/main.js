@@ -176,6 +176,13 @@
     $$('[data-xmas-reserve]').forEach(el => { el.textContent = c.phase === 'open' ? T.range.now(md(e.reserveEnd)) : T.range.span(md(e.reserveStart), md(e.reserveEnd)); });
     $$('[data-xmas-pickup]').forEach(el => { el.textContent = T.range.span(md(e.pickupStart), md(e.pickupEnd)); });
     $$('[data-xmas-pay]').forEach(el => { el.textContent = e.payMode === 'transfer' ? T.pay.transfer(e.payHours || 24) : T.pay.store; });
+    /* 케이크 가격은 관리자 화면 설정값을 따라요 */
+    const cake = (c.products || [])[0];
+    if (cake && cake.price > 0) {
+      const n = Number(cake.price).toLocaleString('en-US');
+      const fmt = { won: n + '원', krw: '₩' + n, zh: n + '韩元', ja: n + 'ウォン' };
+      $$('[data-xmas-price]').forEach(el => { el.textContent = fmt[el.dataset.xmasPrice] || n; });
+    }
   };
   /* 메인 화면 맨 위 안내 문구: 예약 시작까지 며칠, 마감까지 며칠 */
   const daysBetween = (a, b) => Math.round((Date.UTC(...b.split('-').map((n, i) => i === 1 ? n - 1 : +n)) - Date.UTC(...a.split('-').map((n, i) => i === 1 ? n - 1 : +n))) / 864e5);
