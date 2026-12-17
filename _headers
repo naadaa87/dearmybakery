@@ -16,7 +16,7 @@
   X-Robots-Tag: noindex, nofollow
   X-Frame-Options: DENY
   Cache-Control: no-store
-  Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://choisijun.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://choisijun.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
 
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
